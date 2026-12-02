@@ -17,6 +17,26 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.31 - 2026-12-01
+
+- **PDF export totals.** The PDF left manual point adjustments out of every running total and the Standings score, and broke ties by entry order instead of closest score guess. It now matches the app. A new test file checks every score total, ranking and export against an independent calculation in all four game modes.
+
+## v23.30 - 2026-12-01
+
+- **Sidebar totals.** The Scores sidebar now uses the same grand total as Final Results. It had been leaving out the Round 1 and Round 3 wagers in Theme Night, Name That Tune and Revolution Rivals. A regression test covers every game mode.
+
+## v23.29 - 2026-11-30
+
+- **Help screenshots.** The Teams list screenshots in the FAQ (dark and light) are retaken to show the points badge on the CB +3 and Bonus +5 chips. (FAQ v1.104)
+
+## v23.28 - 2026-11-30
+
+- **Points badge on the check chips.** "CB +3" and "Bonus +5" keep their outline-until-ticked chips and checkbox, but the points now sit in a small pill at the right of each chip. Ticked, the pill flips to the tick's colour so the value stays easy to find. "BON" still replaces "Bonus" in narrow rows.
+
+## v23.27 - 2026-11-30
+
+- **Centred check labels.** "CB +3" and "BON +5" are now horizontally centred between the checkbox and the right end of their chip.
+
 ## v23.26 - 2026-11-30
 
 - **New web address.** The site moves to https://scorekeeper.revolutionontap.com/ (new `CNAME`). Canonical, share and preview-image tags, the FAQ's open-from-the-website link and the Page not found links use it. Service-worker cache bumped to `shell-v22`. The exported score image's footer now reads "Scorekeeper · revolutionontap.com". (FAQ v1.103)
