@@ -69,8 +69,8 @@ const FIELD_MAX = {
   timezone: 64,
   locale: 35,
 };
-const APP_VERSION = "v23.26"; // #Version Number — bump this manually when you release a new build
-const APP_VERSION_DATE = "Nov 30, 2026 5:27 PM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
+const APP_VERSION = "v23.31"; // #Version Number — bump this manually when you release a new build
+const APP_VERSION_DATE = "Dec 1, 2026 8:05 PM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
 // version.json (repo root) mirrors these two — see checkForUpdate() below for why, and bump it
 // in the same commit as these two or the update-available check starts lying: it'd either miss
 // a real new release (version.json still saying the old version) or nag a host running the
@@ -1795,10 +1795,10 @@ function renderLeftBody(keepId) {
         <input type="text" maxlength="40" value="${esc(t.name)}" placeholder="Team name" aria-label="Team ${i + 1} name" onchange="setTeamName(${i},this.value)">
         <div class="team-checks">
           <label class="check-label njcb-check${t.njcb ? " is-checked" : ""}">
-            <input type="checkbox" class="check-input" id="nj${i}" ${t.njcb ? "checked" : ""} onchange="gameState.teams[${i}].njcb=this.checked;this.closest('.check-label').classList.toggle('is-checked',this.checked);autosave();renderSB();"><span class="check-box" aria-hidden="true"></span><span>CB +3</span>
+            <input type="checkbox" class="check-input" id="nj${i}" ${t.njcb ? "checked" : ""} onchange="gameState.teams[${i}].njcb=this.checked;this.closest('.check-label').classList.toggle('is-checked',this.checked);autosave();renderSB();"><span class="check-box" aria-hidden="true"></span><span class="chk-name">CB</span> <span class="chk-pts">+3</span>
           </label>
           <label class="check-label item-check${t.bonusItem ? " is-checked" : ""}">
-            <input type="checkbox" class="check-input" id="bi${i}" ${t.bonusItem ? "checked" : ""} onchange="gameState.teams[${i}].bonusItem=this.checked;this.closest('.check-label').classList.toggle('is-checked',this.checked);autosave();renderSB();"><span class="check-box" aria-hidden="true"></span><span><span class="lbl-full">Bonus</span><span class="lbl-short" aria-hidden="true">BON</span> +5</span>
+            <input type="checkbox" class="check-input" id="bi${i}" ${t.bonusItem ? "checked" : ""} onchange="gameState.teams[${i}].bonusItem=this.checked;this.closest('.check-label').classList.toggle('is-checked',this.checked);autosave();renderSB();"><span class="check-box" aria-hidden="true"></span><span class="chk-name"><span class="lbl-full">Bonus</span><span class="lbl-short" aria-hidden="true">BON</span></span> <span class="chk-pts">+5</span>
           </label>
         </div>
       </div>
@@ -2581,15 +2581,17 @@ function buildScores() {
       bi = t.bonusItem ? 5 : 0,
       nj = t.njcb ? 3 : 0,
       adj = t.adjustment || 0;
-    const tot = r1 + r2 + r3 + r4 + ht + fw + bi + nj + adj;
-    const tip = [
-      "R1:" + r1,
-      "HT:" + (ht >= 0 ? "+" : "") + ht,
-      "R2:" + r2,
-      "R3:" + r3,
-      "FW:" + (fw >= 0 ? "+" : "") + fw,
-      "R4:" + r4,
-    ];
+    const w1 = w1Pts(ti),
+      w3 = w3Pts(ti);
+    // grandTotal() is the single source of truth (it also adds the Q5 wager stores w1/w3 that
+    // Theme Night, Tune and Rivals use), so the sidebar can never drift from Final Results/ranking.
+    const tot = grandTotal(ti);
+    const sg = (n) => (n >= 0 ? "+" : "") + n;
+    const tip = ["R1:" + r1];
+    if (hasQ5Wagers()) tip.push("W1:" + sg(w1));
+    tip.push("HT:" + sg(ht), "R2:" + r2, "R3:" + r3);
+    if (isTune() || isRivals()) tip.push("W3:" + sg(w3));
+    tip.push("FW:" + sg(fw), "R4:" + r4);
     if (bi) tip.push("Item:+5");
     if (nj) tip.push("NJCB:+3");
     if (adj) tip.push("Adj:" + (adj > 0 ? "+" : "") + adj);
