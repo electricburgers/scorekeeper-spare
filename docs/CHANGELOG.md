@@ -17,6 +17,47 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.40 - 2026-12-04
+
+- **Q1 badge smaller and centered at rest.** v23.39's badge was too big and looked low because the 14px round-ribbon band was reserved but invisible. The question header now has equal padding above and below at rest, with a smaller Done / N left badge (1.2rem, was 1.45rem). On pin the ribbon band is added on top, the padding under it shrinks and the badge eases down to 1rem, so the row is centered under the ribbon and the bar keeps nearly the same height. Q5 bonus and special-wager headers are unchanged.
+
+## v23.39 - 2026-12-04
+
+- **Bigger Q1 badge, centered.** The Done / N left badge and the question label in a question header are larger at rest and ease down to the compact size when the header pins under the round ribbon. The row is centered in the space under the ribbon (equal padding above and below). Q5 bonus and special-wager headers are unchanged.
+
+## v23.38 - 2026-12-03
+
+- **Import team names from past games.** Settings > Advanced > Tools > Saved Team Names > Manage has a new "Import from past games" button that takes many saved-game .json files at once and adds their team names to the autofill list in one write. Only teams that were scored count (a question response, Bonus, halftime/final/wager entry; a Final guess or point adjustment alone does not), "Team N" placeholders and blanks are skipped, and a file's own `teamNameHistory` is merged too. Each name is dated by the game's `meta.date` (else `createdAt`; undated files rank oldest so they can't push out recent teams). Names already saved keep their spelling and take the newer date. A summary says how many names were added and how many files were skipped. The current game is never touched.
+
+## v23.37 - 2026-12-03
+
+- **No lock with one team.** When the game has only one active team (or none), Unlock Next Question is off in every mode: questions, Bonuses and the Round Q1 gate are all open. Before, a lone team still had to be scored on a question before the next one unlocked.
+
+## v23.36 - 2026-12-03
+
+- **Unlock Next Question: All but 1.** The lock on the next question, Bonus, and Round Q1 now has a third mode, "All but 1", and it is the new default. It waits until every active team but one is scored (paused teams don't count, floor of 1, capped at the active team count). The Advanced Settings toggle cycles 1 team, 2 teams, All but 1. A saved "2 teams" choice stays; a saved "1 team" (the old default) now reads as All but 1 until it is chosen again. Lock messages name the real number ("needs 3 teams scored first").
+
+## v23.35 - 2026-12-03
+
+- **Team name autofill.** Team name fields (Teams section and Team Report rename) suggest names from past games through a native datalist. Names are remembered in `trivRev6_teamNames` (newest first, capped at 200, case-insensitive dedupe, "Team N" placeholders skipped) only when the game is exported: Save backup, PDF or XLSX.
+- **Backup files carry the list.** Save backup adds a `teamNameHistory` array; loading a file or importing from one merges it into the device's list instead of replacing it.
+- **Saved Team Names manager.** Advanced Settings > Saved Team Names lists every remembered name with a Delete button and a Forget all (asks first).
+
+## v23.34 - 2026-12-02
+
+- **Round ribbon.** The "Round N" label on a pinned question header is now a bold 11px ribbon across the header's top edge, instead of 9px grey text floating above Q. It uses --text-primary on --bg-primary (inverted), so it clears 18:1 in Light and 21:1 in Dark with every color-vision palette and game mode. The header reserves 14px of top padding for it at all times, so pinning never changes its height.
+- **Craft Prize note contrast.** "No Craft Prize winner drawn yet." on the Finish checklist used --accent-gold, about 1.8:1 in Light mode. It now uses the AA text token --badge-gold-fg (5.86:1 or better in every theme and color-vision palette).
+
+## v23.33 - 2026-12-02
+
+- **Bonus lock badge.** The lock badge on Q1 of Rounds 2-4 now reads "SCORE R1 BONUS FIRST", naming the round whose Bonus it is waiting on (R2, R3 and so on).
+
+## v23.32 - 2026-12-02
+
+- **Q1 lock.** Q1 of Rounds 2-4 now waits for the previous round's Bonus (the Q5 Bonus Question or wager) to have a score, instead of its Q4. The badge reads "Score Bonus first".
+- **Round tag.** Each question header fades in a small "Round N" label above its Q label while it is pinned to the top, and fades out when it scrolls away. Name That Tune shows the song title too.
+- **Shuffle Team Order.** New button in Advanced Settings > Scoring randomizes the entry order of the teams, for hosts who import the same regulars every week. One tap, disabled once scoring starts.
+
 ## v23.31 - 2026-12-01
 
 - **PDF export totals.** The PDF left manual point adjustments out of every running total and the Standings score, and broke ties by entry order instead of closest score guess. It now matches the app. A new test file checks every score total, ranking and export against an independent calculation in all four game modes.
