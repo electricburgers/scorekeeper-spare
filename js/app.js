@@ -52,6 +52,7 @@ const BONUS_Q_STYLE = {
 // file. The numbers are sized to what each field is for rather than to a round number — a quiz ID
 // is a code, a team name has to fit the scoresheet's 220pt column, the staff list is a handful of
 // first names, and the winner script is a paragraph read aloud.
+const MAX_PRIZES = 10; // prize lines in Event Details (1st place, 2nd, ...)
 const FIELD_MAX = {
   quizId: 24,
   hostName: 40,
@@ -61,6 +62,7 @@ const FIELD_MAX = {
   bonusItem: 60,
   staffNames: 200,
   themeName: 40,
+  prize: 40,
   teamName: 40,
   craftScript: 600,
   teamNotes: 500,
@@ -69,8 +71,9 @@ const FIELD_MAX = {
   timezone: 64,
   locale: 35,
 };
-const APP_VERSION = "v23.31"; // #Version Number — bump this manually when you release a new build
-const APP_VERSION_DATE = "Dec 1, 2026 8:05 PM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
+const LOCK_BADGE_SVG = '<svg class="icon-ui" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const APP_VERSION = "v23.104"; // #Version Number — bump this manually when you release a new build
+const APP_VERSION_DATE = "Dec 6, 2026 6:51 AM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
 // version.json (repo root) mirrors these two — see checkForUpdate() below for why, and bump it
 // in the same commit as these two or the update-available check starts lying: it'd either miss
 // a real new release (version.json still saying the old version) or nag a host running the
@@ -84,7 +87,7 @@ const APP_VERSION_DATE = "Dec 1, 2026 8:05 PM"; // #Version Date — bump alongs
 // BONUS_Q_STYLE elsewhere in this file, which has the fuller explanation.
 let latestVersion = null;
 
-const SAMPLE_GAME_JSON = `{"meta":{"date":"2024-02-29","location":"The Fawkes & Firkin","quizId":"XYZ-000","hostName":"Guy Fawkes","craftPartner":"Trivia Rev Brew Co","craftPartnerTown":"Toon Town","bonusItem":"Guy Fawkes Mask","staffNames":"Josie, Valerie, Fred, Daphne, Velma"},"teams":[{"name":"Parliamentary Procedure","scoreGuess":131,"bonusItem":true,"njcb":true,"adjustment":0},{"name":"Lanterns & Lore","scoreGuess":110,"bonusItem":false,"njcb":false,"adjustment":0},{"name":"The Fifth of November","scoreGuess":86,"bonusItem":true,"njcb":false,"adjustment":0},{"name":"Quizzy McQuizface","scoreGuess":120,"bonusItem":false,"njcb":true,"adjustment":0},{"name":"Sherlock Homies","scoreGuess":113,"bonusItem":true,"njcb":true,"adjustment":0},{"name":"Mastermind Alliance","scoreGuess":130,"bonusItem":false,"njcb":false,"adjustment":0},{"name":"The Usual Suspecters","scoreGuess":66,"bonusItem":false,"njcb":true,"adjustment":0},{"name":"Trivia Newton John","scoreGuess":124,"bonusItem":true,"njcb":false,"adjustment":0},{"name":"Two Heads, One Trophy","scoreGuess":99,"bonusItem":false,"njcb":false,"adjustment":0},{"name":"Powder Keg of Knowledge","scoreGuess":118,"bonusItem":true,"njcb":true,"adjustment":0},{"name":"Remember Remember","scoreGuess":76,"bonusItem":false,"njcb":false,"adjustment":0}],"rounds":[{"questions":[{"0":{"wager":4,"correct":true},"1":{"wager":3,"correct":true},"2":{"wager":3,"correct":true},"3":{"wager":4,"correct":true},"4":{"wager":2,"correct":true},"5":{"wager":3,"correct":true},"6":{"wager":3,"correct":true},"7":{"wager":3,"correct":true},"8":{"wager":3,"correct":false},"9":{"wager":4,"correct":true},"10":{"wager":4,"correct":true}},{"0":{"wager":1,"correct":true},"1":{"wager":1,"correct":false},"2":{"wager":1,"correct":true},"3":{"wager":1,"correct":false},"4":{"wager":3,"correct":true},"5":{"wager":2,"correct":true},"6":{"wager":1,"correct":false},"7":{"wager":1,"correct":false},"8":{"wager":1,"correct":false},"9":{"wager":3,"correct":true},"10":{"wager":1,"correct":false}},{"0":{"wager":2,"correct":true},"1":{"wager":2,"correct":true},"2":{"wager":4,"correct":true},"3":{"wager":2,"correct":false},"4":{"wager":4,"correct":true},"5":{"wager":4,"correct":true},"6":{"wager":2,"correct":false},"7":{"wager":4,"correct":true},"8":{"wager":4,"correct":true},"9":{"wager":2,"correct":true},"10":{"wager":2,"correct":true}},{"0":{"wager":3,"correct":true},"1":{"wager":4,"correct":true},"2":{"wager":2,"correct":true},"3":{"wager":3,"correct":true},"4":{"wager":1,"correct":false},"5":{"wager":1,"correct":true},"6":{"wager":4,"correct":true},"7":{"wager":2,"correct":true},"8":{"wager":2,"correct":true},"9":{"wager":1,"correct":true},"10":{"wager":3,"correct":true}}],"bonus":{"0":4,"1":3,"2":4,"3":2,"4":0,"5":0,"6":2,"7":3,"8":0,"9":2,"10":2}},{"questions":[{"0":{"wager":7,"correct":true},"1":{"wager":7,"correct":true},"2":{"wager":5,"correct":true},"3":{"wager":7,"correct":true},"4":{"wager":3,"correct":true},"5":{"wager":5,"correct":true},"6":{"wager":7,"correct":true},"7":{"wager":7,"correct":true},"8":{"wager":7,"correct":true},"9":{"wager":3,"correct":true},"10":{"wager":5,"correct":true}},{"0":{"wager":5,"correct":false},"1":{"wager":3,"correct":false},"2":{"wager":7,"correct":true},"3":{"wager":1,"correct":false},"4":{"wager":7,"correct":true},"5":{"wager":7,"correct":true},"6":{"wager":3,"correct":false},"7":{"wager":3,"correct":false},"8":{"wager":1,"correct":false},"9":{"wager":5,"correct":false},"10":{"wager":3,"correct":true}},{"0":{"wager":3,"correct":false},"1":{"wager":1,"correct":false},"2":{"wager":1,"correct":false},"3":{"wager":3,"correct":false},"4":{"wager":1,"correct":false},"5":{"wager":1,"correct":false},"6":{"wager":5,"correct":false},"7":{"wager":1,"correct":false},"8":{"wager":5,"correct":false},"9":{"wager":1,"correct":false},"10":{"wager":1,"correct":false}},{"0":{"wager":1,"correct":false},"1":{"wager":5,"correct":true},"2":{"wager":3,"correct":true},"3":{"wager":5,"correct":true},"4":{"wager":5,"correct":true},"5":{"wager":3,"correct":true},"6":{"wager":1,"correct":false},"7":{"wager":5,"correct":true},"8":{"wager":3,"correct":false},"9":{"wager":7,"correct":true},"10":{"wager":7,"correct":true}}],"bonus":{}},{"questions":[{"0":{"wager":4,"correct":true},"1":{"wager":6,"correct":true},"2":{"wager":2,"correct":true},"3":{"wager":4,"correct":true},"4":{"wager":6,"correct":true},"5":{"wager":8,"correct":true},"6":{"wager":4,"correct":false},"7":{"wager":8,"correct":true},"8":{"wager":6,"correct":true},"9":{"wager":6,"correct":true},"10":{"wager":8,"correct":true}},{"0":{"wager":2,"correct":false},"1":{"wager":8,"correct":true},"2":{"wager":6,"correct":true},"3":{"wager":2,"correct":true},"4":{"wager":2,"correct":false},"5":{"wager":6,"correct":true},"6":{"wager":8,"correct":true},"7":{"wager":6,"correct":true},"8":{"wager":4,"correct":true},"9":{"wager":4,"correct":false},"10":{"wager":4,"correct":true}},{"0":{"wager":6,"correct":true},"1":{"wager":4,"correct":false},"2":{"wager":4,"correct":true},"3":{"wager":6,"correct":true},"4":{"wager":4,"correct":false},"5":{"wager":2,"correct":true},"6":{"wager":6,"correct":true},"7":{"wager":2,"correct":true},"8":{"wager":8,"correct":true},"9":{"wager":2,"correct":false},"10":{"wager":2,"correct":true}},{"0":{"wager":8,"correct":true},"1":{"wager":2,"correct":false},"2":{"wager":8,"correct":true},"3":{"wager":8,"correct":true},"4":{"wager":8,"correct":true},"5":{"wager":4,"correct":true},"6":{"wager":2,"correct":true},"7":{"wager":4,"correct":true},"8":{"wager":2,"correct":false},"9":{"wager":8,"correct":true},"10":{"wager":6,"correct":false}}],"bonus":{"0":4,"1":4,"2":4,"3":4,"4":4,"5":4,"6":4,"7":4,"8":4,"9":4,"10":4}},{"questions":[{"0":{"wager":12,"correct":true},"1":{"wager":12,"correct":true},"2":{"wager":12,"correct":true},"3":{"wager":6,"correct":true},"4":{"wager":9,"correct":true},"5":{"wager":9,"correct":true},"6":{"wager":12,"correct":true},"7":{"wager":12,"correct":true},"8":{"wager":6,"correct":false},"9":{"wager":9,"correct":true},"10":{"wager":12,"correct":true}},{"0":{"wager":6,"correct":true},"1":{"wager":6,"correct":false},"2":{"wager":6,"correct":true},"3":{"wager":12,"correct":true},"4":{"wager":12,"correct":true},"5":{"wager":3,"correct":true},"6":{"wager":6,"correct":true},"7":{"wager":3,"correct":false},"8":{"wager":9,"correct":true},"9":{"wager":12,"correct":true},"10":{"wager":6,"correct":false}},{"0":{"wager":3,"correct":true},"1":{"wager":9,"correct":false},"2":{"wager":9,"correct":true},"3":{"wager":3,"correct":false},"4":{"wager":3,"correct":false},"5":{"wager":12,"correct":true},"6":{"wager":9,"correct":true},"7":{"wager":9,"correct":true},"8":{"wager":12,"correct":true},"9":{"wager":3,"correct":false},"10":{"wager":9,"correct":true}},{"0":{"wager":9,"correct":true},"1":{"wager":3,"correct":false},"2":{"wager":3,"correct":false},"3":{"wager":9,"correct":true},"4":{"wager":6,"correct":false},"5":{"wager":6,"correct":true},"6":{"wager":3,"correct":true},"7":{"wager":6,"correct":false},"8":{"wager":3,"correct":false},"9":{"wager":6,"correct":true},"10":{"wager":3,"correct":false}}],"bonus":{}}],"halftime":{"0":{"wager":10,"correct":true},"1":{"wager":9,"correct":true},"2":{"wager":8,"correct":false},"3":{"wager":4,"correct":true},"4":{"wager":7,"correct":true},"5":{"wager":10,"correct":true},"6":{"wager":5,"correct":false},"7":{"wager":10,"correct":true},"8":{"wager":3,"correct":true},"9":{"wager":8,"correct":true},"10":{"wager":2,"correct":false}},"finalWager":{"0":{"wager":20,"correct":true},"1":{"wager":12,"correct":true},"2":{"wager":18,"correct":false},"3":{"wager":8,"correct":true},"4":{"wager":15,"correct":true},"5":{"wager":20,"correct":true},"6":{"wager":10,"correct":false},"7":{"wager":14,"correct":true},"8":{"wager":6,"correct":false},"9":{"wager":18,"correct":true},"10":{"wager":5,"correct":false}},"gameStarted":true}`;
+const SAMPLE_GAME_JSON = `{"meta":{"date":"2024-02-29","location":"The Fawkes & Firkin","quizId":"XYZ-000","hostName":"Guy Fawkes","craftPartner":"Trivia Rev Brew Co","craftPartnerTown":"Toon Town","bonusItem":"Guy Fawkes Mask","staffNames":"Josie, Valerie, Fred, Daphne, Velma","prizes":["$25 gift card","$15 gift card","$10 gift card"]},"teams":[{"name":"Parliamentary Procedure","scoreGuess":131,"bonusItem":true,"njcb":true,"adjustment":0},{"name":"Lanterns & Lore","scoreGuess":110,"bonusItem":false,"njcb":false,"adjustment":0},{"name":"The Fifth of November","scoreGuess":86,"bonusItem":true,"njcb":false,"adjustment":0},{"name":"Quizzy McQuizface","scoreGuess":120,"bonusItem":false,"njcb":true,"adjustment":0},{"name":"Sherlock Homies","scoreGuess":113,"bonusItem":true,"njcb":true,"adjustment":0},{"name":"Mastermind Alliance","scoreGuess":130,"bonusItem":false,"njcb":false,"adjustment":0},{"name":"The Usual Suspecters","scoreGuess":66,"bonusItem":false,"njcb":true,"adjustment":0},{"name":"Trivia Newton John","scoreGuess":124,"bonusItem":true,"njcb":false,"adjustment":0},{"name":"Two Heads, One Trophy","scoreGuess":99,"bonusItem":false,"njcb":false,"adjustment":0},{"name":"Powder Keg of Knowledge","scoreGuess":118,"bonusItem":true,"njcb":true,"adjustment":0},{"name":"Remember Remember","scoreGuess":76,"bonusItem":false,"njcb":false,"adjustment":0}],"rounds":[{"questions":[{"0":{"wager":4,"correct":true},"1":{"wager":3,"correct":true},"2":{"wager":3,"correct":true},"3":{"wager":4,"correct":true},"4":{"wager":2,"correct":true},"5":{"wager":3,"correct":true},"6":{"wager":3,"correct":true},"7":{"wager":3,"correct":true},"8":{"wager":3,"correct":false},"9":{"wager":4,"correct":true},"10":{"wager":4,"correct":true}},{"0":{"wager":1,"correct":true},"1":{"wager":1,"correct":false},"2":{"wager":1,"correct":true},"3":{"wager":1,"correct":false},"4":{"wager":3,"correct":true},"5":{"wager":2,"correct":true},"6":{"wager":1,"correct":false},"7":{"wager":1,"correct":false},"8":{"wager":1,"correct":false},"9":{"wager":3,"correct":true},"10":{"wager":1,"correct":false}},{"0":{"wager":2,"correct":true},"1":{"wager":2,"correct":true},"2":{"wager":4,"correct":true},"3":{"wager":2,"correct":false},"4":{"wager":4,"correct":true},"5":{"wager":4,"correct":true},"6":{"wager":2,"correct":false},"7":{"wager":4,"correct":true},"8":{"wager":4,"correct":true},"9":{"wager":2,"correct":true},"10":{"wager":2,"correct":true}},{"0":{"wager":3,"correct":true},"1":{"wager":4,"correct":true},"2":{"wager":2,"correct":true},"3":{"wager":3,"correct":true},"4":{"wager":1,"correct":false},"5":{"wager":1,"correct":true},"6":{"wager":4,"correct":true},"7":{"wager":2,"correct":true},"8":{"wager":2,"correct":true},"9":{"wager":1,"correct":true},"10":{"wager":3,"correct":true}}],"bonus":{"0":4,"1":3,"2":4,"3":2,"4":0,"5":0,"6":2,"7":3,"8":0,"9":2,"10":2}},{"questions":[{"0":{"wager":7,"correct":true},"1":{"wager":7,"correct":true},"2":{"wager":5,"correct":true},"3":{"wager":7,"correct":true},"4":{"wager":3,"correct":true},"5":{"wager":5,"correct":true},"6":{"wager":7,"correct":true},"7":{"wager":7,"correct":true},"8":{"wager":7,"correct":true},"9":{"wager":3,"correct":true},"10":{"wager":5,"correct":true}},{"0":{"wager":5,"correct":false},"1":{"wager":3,"correct":false},"2":{"wager":7,"correct":true},"3":{"wager":1,"correct":false},"4":{"wager":7,"correct":true},"5":{"wager":7,"correct":true},"6":{"wager":3,"correct":false},"7":{"wager":3,"correct":false},"8":{"wager":1,"correct":false},"9":{"wager":5,"correct":false},"10":{"wager":3,"correct":true}},{"0":{"wager":3,"correct":false},"1":{"wager":1,"correct":false},"2":{"wager":1,"correct":false},"3":{"wager":3,"correct":false},"4":{"wager":1,"correct":false},"5":{"wager":1,"correct":false},"6":{"wager":5,"correct":false},"7":{"wager":1,"correct":false},"8":{"wager":5,"correct":false},"9":{"wager":1,"correct":false},"10":{"wager":1,"correct":false}},{"0":{"wager":1,"correct":false},"1":{"wager":5,"correct":true},"2":{"wager":3,"correct":true},"3":{"wager":5,"correct":true},"4":{"wager":5,"correct":true},"5":{"wager":3,"correct":true},"6":{"wager":1,"correct":false},"7":{"wager":5,"correct":true},"8":{"wager":3,"correct":false},"9":{"wager":7,"correct":true},"10":{"wager":7,"correct":true}}],"bonus":{}},{"questions":[{"0":{"wager":4,"correct":true},"1":{"wager":6,"correct":true},"2":{"wager":2,"correct":true},"3":{"wager":4,"correct":true},"4":{"wager":6,"correct":true},"5":{"wager":8,"correct":true},"6":{"wager":4,"correct":false},"7":{"wager":8,"correct":true},"8":{"wager":6,"correct":true},"9":{"wager":6,"correct":true},"10":{"wager":8,"correct":true}},{"0":{"wager":2,"correct":false},"1":{"wager":8,"correct":true},"2":{"wager":6,"correct":true},"3":{"wager":2,"correct":true},"4":{"wager":2,"correct":false},"5":{"wager":6,"correct":true},"6":{"wager":8,"correct":true},"7":{"wager":6,"correct":true},"8":{"wager":4,"correct":true},"9":{"wager":4,"correct":false},"10":{"wager":4,"correct":true}},{"0":{"wager":6,"correct":true},"1":{"wager":4,"correct":false},"2":{"wager":4,"correct":true},"3":{"wager":6,"correct":true},"4":{"wager":4,"correct":false},"5":{"wager":2,"correct":true},"6":{"wager":6,"correct":true},"7":{"wager":2,"correct":true},"8":{"wager":8,"correct":true},"9":{"wager":2,"correct":false},"10":{"wager":2,"correct":true}},{"0":{"wager":8,"correct":true},"1":{"wager":2,"correct":false},"2":{"wager":8,"correct":true},"3":{"wager":8,"correct":true},"4":{"wager":8,"correct":true},"5":{"wager":4,"correct":true},"6":{"wager":2,"correct":true},"7":{"wager":4,"correct":true},"8":{"wager":2,"correct":false},"9":{"wager":8,"correct":true},"10":{"wager":6,"correct":false}}],"bonus":{"0":4,"1":4,"2":4,"3":4,"4":4,"5":4,"6":4,"7":4,"8":4,"9":4,"10":4}},{"questions":[{"0":{"wager":12,"correct":true},"1":{"wager":12,"correct":true},"2":{"wager":12,"correct":true},"3":{"wager":6,"correct":true},"4":{"wager":9,"correct":true},"5":{"wager":9,"correct":true},"6":{"wager":12,"correct":true},"7":{"wager":12,"correct":true},"8":{"wager":6,"correct":false},"9":{"wager":9,"correct":true},"10":{"wager":12,"correct":true}},{"0":{"wager":6,"correct":true},"1":{"wager":6,"correct":false},"2":{"wager":6,"correct":true},"3":{"wager":12,"correct":true},"4":{"wager":12,"correct":true},"5":{"wager":3,"correct":true},"6":{"wager":6,"correct":true},"7":{"wager":3,"correct":false},"8":{"wager":9,"correct":true},"9":{"wager":12,"correct":true},"10":{"wager":6,"correct":false}},{"0":{"wager":3,"correct":true},"1":{"wager":9,"correct":false},"2":{"wager":9,"correct":true},"3":{"wager":3,"correct":false},"4":{"wager":3,"correct":false},"5":{"wager":12,"correct":true},"6":{"wager":9,"correct":true},"7":{"wager":9,"correct":true},"8":{"wager":12,"correct":true},"9":{"wager":3,"correct":false},"10":{"wager":9,"correct":true}},{"0":{"wager":9,"correct":true},"1":{"wager":3,"correct":false},"2":{"wager":3,"correct":false},"3":{"wager":9,"correct":true},"4":{"wager":6,"correct":false},"5":{"wager":6,"correct":true},"6":{"wager":3,"correct":true},"7":{"wager":6,"correct":false},"8":{"wager":3,"correct":false},"9":{"wager":6,"correct":true},"10":{"wager":3,"correct":false}}],"bonus":{}}],"halftime":{"0":{"wager":10,"correct":true},"1":{"wager":9,"correct":true},"2":{"wager":8,"correct":false},"3":{"wager":4,"correct":true},"4":{"wager":7,"correct":true},"5":{"wager":10,"correct":true},"6":{"wager":5,"correct":false},"7":{"wager":10,"correct":true},"8":{"wager":3,"correct":true},"9":{"wager":8,"correct":true},"10":{"wager":2,"correct":false}},"finalWager":{"0":{"wager":20,"correct":true},"1":{"wager":12,"correct":true},"2":{"wager":18,"correct":false},"3":{"wager":8,"correct":true},"4":{"wager":15,"correct":true},"5":{"wager":20,"correct":true},"6":{"wager":10,"correct":false},"7":{"wager":14,"correct":true},"8":{"wager":6,"correct":false},"9":{"wager":18,"correct":true},"10":{"wager":5,"correct":false}},"gameStarted":true}`;
 // Both this array and DEFAULT_SI are shared with the FAQ (js/shared-ui.js's SHARED_FONT_SIZES/
 // SHARED_DEFAULT_SIZE_INDEX) — same sizes, same default, so kept in one place instead of two
 // copies of the same 14 numbers.
@@ -279,11 +282,8 @@ function applyPrefs() {
     pbt.classList.toggle("active", !!p.showProgressBar);
     pbt.textContent = p.showProgressBar ? "Shown" : "Hidden";
   }
-  const ltt = document.getElementById("lockTeamsToggle");
-  if (ltt) {
-    ltt.classList.toggle("active", !!p.lockTwoTeams);
-    ltt.textContent = p.lockTwoTeams ? "2 teams" : "1 team";
-  }
+  const lts = document.getElementById("lockTeamsSelect");
+  if (lts) lts.value = lockMode();
   const adt = document.getElementById("adjToggle");
   if (adt) {
     adt.classList.toggle("active", !!p.showAdjustments);
@@ -430,10 +430,12 @@ function toggleProgressBar() {
   renderLeft();
 }
 // Settings > Advanced > Scoring > Unlock Next Question: how many teams must be scored on a question
-// before the next question / bonus unlocks (1 by default, 2 optional). See lockTeamsNeeded().
-function toggleLockTeams() {
+// before the next question / bonus unlocks (1, 2, all active teams but one, or all but three: the default). See lockTeamsNeeded().
+function setLockMode(mode) {
+  if (!["one", "two", "most", "most3"].includes(mode)) return;
   const p = loadPrefs();
-  p.lockTwoTeams = !p.lockTwoTeams;
+  p.lockMode = mode;
+  delete p.lockTwoTeams;
   savePrefs(p);
   applyPrefs();
   renderAll();
@@ -957,14 +959,18 @@ function hapticPulse(pattern) {
 // screen awake). The browser drops the lock whenever the page is hidden, so it is re-requested
 // when the page becomes visible again. No-op where navigator.wakeLock doesn't exist.
 let wakeLockSentinel = null;
+// A request is async and this runs on every render, so without this guard each render during the wait
+// started another request, and the extra sentinels were never released (iOS Safari is touchy about that).
+let wakeLockPending = false;
 async function syncWakeLock() {
-  if (!("wakeLock" in navigator)) return;
+  if (!("wakeLock" in navigator) || wakeLockPending) return;
   const want =
     !!loadPrefs().keepAwake &&
     document.visibilityState === "visible" &&
     gameState.teams.length > 0;
   try {
     if (want && !wakeLockSentinel) {
+      wakeLockPending = true;
       const s = await navigator.wakeLock.request("screen");
       wakeLockSentinel = s;
       s.addEventListener("release", () => {
@@ -977,6 +983,8 @@ async function syncWakeLock() {
     }
   } catch (e) {
     wakeLockSentinel = null; // denied (low battery, etc.): fine, try again on the next render
+  } finally {
+    wakeLockPending = false;
   }
 }
 
@@ -1435,6 +1443,59 @@ async function startTutorial() {
 // SECTION: STANDINGS + FINAL RESULTS: the halftime/final tables and the end-of-night summary
 // Sort modes (entry order, shuffled, ascending, descending) exist so the host can reveal winners dramatically.
 // ============================================================================
+// PRIZES (Event Details): meta.prizes[i] is the prize for place i+1. 1st-3rd always show; "Add prize"
+// adds 4th, 5th, ... and each extra line has a remove button. All optional.
+function prizeFieldsHtml() {
+  const PRIZE_EXAMPLES = ["$25 gift card", "$15 gift card", "$10 gift card"];
+  const PRIZE_HINT = "Displays in Final Results";
+  const pr = gameState.meta.prizes || [];
+  const n = Math.max(3, pr.length);
+  let h = "";
+  for (let i = 0; i < n; i++) {
+    const lbl = ordinal(i + 1) + " place prize";
+    h += `<div class="prize-row prize-c${(i % 5) + 1} full"><div class="field" title="${PRIZE_HINT}"><label>${ICON_GIFT} ${lbl}</label><input type="text" maxlength="${FIELD_MAX.prize}" aria-label="${lbl}" title="${PRIZE_HINT}" value="${esc(pr[i] || "")}" placeholder="e.g., ${PRIZE_EXAMPLES[Math.min(i, 2)]}" onchange="setPrize(${i},this.value)"></div>${i >= 3 ? `<button class="btn prize-remove" type="button" aria-label="Remove ${lbl}" title="Remove ${lbl}" onclick="removePrize(${i})">${X_ICON_SVG}</button>` : ""}</div>`;
+  }
+  h += `<div class="field full prize-actions"><button class="btn" type="button" onclick="addPrize()" ${n >= MAX_PRIZES ? "disabled" : ""}><span class="add-plus" aria-hidden="true">+</span> Add prize</button></div>`;
+  return h;
+}
+// The place's prize, then "CB Prize" when the team won the craft beer drawing (like any other prize).
+function prizeLineHtml(place, ti) {
+  const p = ((gameState.meta.prizes || [])[place - 1] || "").trim();
+  const cb = gameState.teams[ti] && gameState.teams[ti].craftPrize;
+  return (
+    (p ? `<div class="fr-prize prize-c${((place - 1) % 5) + 1}">${ICON_GIFT}<span>${esc(p)}</span></div>` : "") +
+    (cb ? `<div class="fr-prize">${ICON_BEER}<span>CB Prize</span></div>` : "")
+  );
+}
+// Redraw only the Final Results body, so typing a prize never costs the field its focus.
+function refreshFinalResults() {
+  const el = document.querySelector("#sec-final .section-body");
+  if (el) el.innerHTML = renderFinalResults();
+}
+function setPrize(i, v) {
+  const pr = (gameState.meta.prizes = gameState.meta.prizes || []);
+  while (pr.length <= i) pr.push("");
+  pr[i] = String(v).trim().slice(0, FIELD_MAX.prize);
+  autosave();
+  refreshFinalResults();
+}
+function addPrize() {
+  const pr = (gameState.meta.prizes = gameState.meta.prizes || []);
+  while (pr.length < 3) pr.push("");
+  if (pr.length >= MAX_PRIZES) return;
+  pr.push("");
+  autosave();
+  renderLeft();
+  const ins = document.querySelectorAll("#sec-meta .prize-row input");
+  if (ins.length) ins[ins.length - 1].focus();
+}
+function removePrize(i) {
+  const pr = gameState.meta.prizes || [];
+  if (i < 3 || i >= pr.length) return;
+  pr.splice(i, 1);
+  autosave();
+  renderLeft();
+}
 function renderFinalResults() {
   if (!gameState.teams.length)
     return '<p class="fr-note">Add teams and score the game to see final results.</p>';
@@ -1455,7 +1516,7 @@ function renderFinalResults() {
     h +=
       `<tr class="${r.tie ? "fr-tie" : ""}${medal}${pausedRowCls(r.index)}" role="button" tabindex="0" title="${esc(r.name)} \u2014 ${tapWord()} to view team report" onclick="openAudit(${r.index})">` +
       `<td class="fr-place" data-label="Place">${ordinal(r.place)}</td>` +
-      `<td class="fr-name" data-label="Team"><span class="ta-name-clickable">${esc(r.name)}</span>${pausedMark(r.index)}${r.tie ? ` <span class="fr-tiebadge${r.tieWinner ? " fr-win" : ""}">${r.tieWinner ? CHECK_ICON_SVG + " closer" : "tie"}</span>` : ""}</td>` +
+      `<td class="fr-name" data-label="Team"><span class="ta-name-clickable">${esc(r.name)}</span>${pausedMark(r.index)}${r.tie ? ` <span class="fr-tiebadge${r.tieWinner ? " fr-win" : ""}">${r.tieWinner ? CHECK_ICON_SVG + " closer" : "tie"}</span>` : ""}${prizeLineHtml(r.place, r.index)}</td>` +
       `<td class="fr-score" data-label="Score">${r.score}</td>` +
       `<td class="fr-guess" data-label="Guess">${r.guess == null ? "\u2014" : r.guess}</td>` +
       `<td class="fr-diff${r.tieWinner ? " fr-diff-win" : ""}" data-label="Diff *">${r.guess == null ? "\u2014" : diffSigned}</td>` +
@@ -1610,12 +1671,53 @@ function renderAll() {
     renderSB();
   });
   applyPrefs();
+  syncShuffleBtn();
   syncGameModeSelect();
   syncWakeLock();
 }
 
+// STUCK HEADERS: a question header is "stuck" while it sits pinned at its sticky offset with its
+// block still running underneath it. The class drives the fading "Round N" tag (styles.css).
+function updateStuckHeaders() {
+  const heads = document.querySelectorAll("#mainContent :is(.q-header, .sw-header)");
+  if (!heads.length) return;
+  // Every header sticks at the same offset, so read the (slow) computed style once.
+  // Sticky `top` is measured from the scroll pane's edge. On tablet/desktop #mainContent scrolls on its
+  // own below the app header, so add the pane's viewport offset (on phones the page scrolls: offset 0).
+  const mc = document.getElementById("mainContent");
+  const paneTop = mc && getComputedStyle(mc).overflowY !== "visible" ? mc.getBoundingClientRect().top : 0;
+  const top = (parseFloat(getComputedStyle(heads[0]).top) || 0) + paneTop;
+  heads.forEach((hd) => {
+    const r = hd.getBoundingClientRect();
+    const stuck = Math.abs(r.top - top) < 1.5 && hd.parentElement.getBoundingClientRect().top < r.top - 3;
+    if (stuck !== hd.classList.contains("is-stuck")) hd.classList.toggle("is-stuck", stuck);
+  });
+}
+let stuckFrame = 0,
+  stuckTimer = 0;
+// Scrolling updates on the next frame. A redraw (many per scoring tap, and in tests hundreds) is
+// debounced instead: reading the computed style and layout is the costly part.
+function scheduleStuckUpdate(afterRender) {
+  if (afterRender === true) {
+    // Nothing can be stuck while the page is scrolled to the top.
+    const mc = document.getElementById("mainContent");
+    if (!(mc && mc.scrollTop > 0) && !window.scrollY) return;
+    clearTimeout(stuckTimer);
+    stuckTimer = setTimeout(updateStuckHeaders, 120);
+    return;
+  }
+  if (stuckFrame) return;
+  stuckFrame = requestAnimationFrame(() => {
+    stuckFrame = 0;
+    updateStuckHeaders();
+  });
+}
+document.addEventListener("scroll", scheduleStuckUpdate, { capture: true, passive: true });
+window.addEventListener("resize", scheduleStuckUpdate);
+
 function renderLeft(keepId) {
   withScoreMemo(() => renderLeftBody(keepId));
+  scheduleStuckUpdate(true);
   fitNameColumn();
   watchHeaderTitles();
   // Re-mark the keyboard-scoring row, which the redraw above replaced (js/host-tools.js loads later).
@@ -1757,11 +1859,18 @@ function renderLeftBody(keepId) {
     ${isTheme() ? `<div class="field full${themeInvalid ? " field-invalid" : ""}"><label>Theme Name</label><input type="text" maxlength="${FIELD_MAX.themeName}" aria-label="Theme Name" value="${esc(gameState.meta.themeName || "")}" placeholder="e.g., 80s Music, Simpsons, Star Wars" onchange="gameState.meta.themeName=this.value;autosave();renderLeft();">${themeInvalid ? '<span class="guess-warn">&#9888; required</span>' : ""}</div>` : ""}
     <div class="field${hostInvalid ? " field-invalid" : ""}"><label>Host Name</label><input type="text" maxlength="40" aria-label="Host Name" value="${esc(gameState.meta.hostName || "")}" placeholder="Who's hosting" ${metaLocked ? "disabled" : ""} onchange="gameState.meta.hostName=this.value;autosave();renderLeft();">${hostInvalid ? '<span class="guess-warn">&#9888; required</span>' : ""}</div>
     <div class="field full${locInvalid ? " field-invalid" : ""}"><label>Location</label><input type="text" maxlength="60" aria-label="Location" list="locationList" autocomplete="off" value="${esc(gameState.meta.location)}" placeholder="Bar name — search or type your own" ${metaLocked ? "disabled" : ""} onchange="gameState.meta.location=this.value;autosave();renderLeft();">${locInvalid ? '<span class="guess-warn">&#9888; required</span>' : ""}</div>
-    <div class="field"><label>Craft Partner</label><input type="text" maxlength="50" aria-label="Craft Partner" list="craftPartnerList" autocomplete="off" value="${esc(gameState.meta.craftPartner)}" placeholder="Brewery — search or type your own" ${metaLocked ? "disabled" : ""} onchange="gameState.meta.craftPartner=this.value;autosave();"></div>
+  </div>
+    <h3 class="meta-sub"><span class="meta-pill">Craft Partner</span><span class="meta-rule"></span></h3><div class="meta-grid">
+    <div class="field"><label>Partner Name</label><input type="text" maxlength="50" aria-label="Partner Name" list="craftPartnerList" autocomplete="off" value="${esc(gameState.meta.craftPartner)}" placeholder="Brewery — search or type your own" ${metaLocked ? "disabled" : ""} onchange="gameState.meta.craftPartner=this.value;autosave();"></div>
     <div class="field"><label>Partner Town</label><input type="text" maxlength="40" aria-label="Partner Town" list="partnerTownList" autocomplete="off" value="${esc(gameState.meta.craftPartnerTown)}" placeholder="Town — search or type your own" ${metaLocked ? "disabled" : ""} onchange="gameState.meta.craftPartnerTown=this.value;autosave();"></div>
+    </div>
+    <h3 class="meta-sub"><span class="meta-pill">Game Extras</span><span class="meta-rule"></span></h3><div class="meta-grid">
     <div class="field full"><label>Bonus Item (+5)</label><input type="text" maxlength="60" aria-label="Bonus Item description" value="${esc(gameState.meta.bonusItem)}" placeholder="e.g., something red, deck of cards" onchange="gameState.meta.bonusItem=this.value;autosave();"></div>
     <div class="field full"><label>Restaurant Staff</label><textarea class="meta-textarea staff-names-input" maxlength="200" aria-label="Restaurant staff names" rows="2" placeholder="Server / bartender names to shout out" oninput="setStaffNames(this.value)">${esc(gameState.meta.staffNames || "")}</textarea></div>
-  </div><p class="fr-note${metaLocked ? "" : " fr-note-pending"}"><svg class="icon-ui" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Locked once scoring starts, so it can't drift mid-game. Typo? <a href="#" onclick="event.preventDefault();toggleUnlockEventDetails();">Unlock to fix it</a>.</p></div></div>`;
+    </div>
+    <h3 class="meta-sub"><span class="meta-pill">Prizes</span><span class="meta-rule"></span><span class="opt-sub">(Displays in Final Results)</span></h3><div class="meta-grid">
+    ${prizeFieldsHtml()}
+    </div><p class="fr-note${metaLocked ? "" : " fr-note-pending"}"><svg class="icon-ui" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Once scoring starts, these lock so they can't drift mid-game: Date, Quiz ID, Host Name, Location, Partner Name and Partner Town.<br>Typo? <a href="#" onclick="event.preventDefault();toggleUnlockEventDetails();">Unlock to fix it</a>.</p></div></div>`;
   cut();
 
   // Flagged the whole game, not just before scoring starts — a guess left blank stops blocking
@@ -1792,7 +1901,7 @@ function renderLeftBody(keepId) {
     h += `<div class="team-entry${showAdj ? " has-adj" : ""}${t.paused ? " is-paused" : ""}" data-ti="${i}">
       <div class="team-name-cell">
         <span class="team-number">Team ${i + 1}</span>
-        <input type="text" maxlength="40" value="${esc(t.name)}" placeholder="Team name" aria-label="Team ${i + 1} name" onchange="setTeamName(${i},this.value)">
+        <input type="text" maxlength="40" value="${esc(t.name)}" placeholder="Team name" aria-label="Team ${i + 1} name" list="teamNameList" autocomplete="off" onchange="setTeamName(${i},this.value)">
         <div class="team-checks">
           <label class="check-label njcb-check${t.njcb ? " is-checked" : ""}">
             <input type="checkbox" class="check-input" id="nj${i}" ${t.njcb ? "checked" : ""} onchange="gameState.teams[${i}].njcb=this.checked;this.closest('.check-label').classList.toggle('is-checked',this.checked);autosave();renderSB();"><span class="check-box" aria-hidden="true"></span><span class="chk-name">CB</span> <span class="chk-pts">+3</span>
@@ -1877,7 +1986,18 @@ function renderLeftBody(keepId) {
   // means the anchor's rect can't have moved, so pinAnchor() below measures a delta of ~0 and
   // writes nothing.
   if (h !== lastRenderedLeftHTML) {
+    // A redraw swaps in fresh headers without .is-stuck, which re-arrives ~120ms later: until then the
+    // pinned header is a different height (and animates between them), so the page below it moved up.
+    // Carry the class over to the new header at the same position, before anything is measured.
+    const headSel = ":is(.q-header, .sw-header)";
+    const stuckIdx = [];
+    m.querySelectorAll(headSel).forEach((hd, i) => hd.classList.contains("is-stuck") && stuckIdx.push(i));
+    const headCount = m.querySelectorAll(headSel).length;
     patchPaneSections(m, parts, lastRenderedLeftParts, h, keepId);
+    if (stuckIdx.length) {
+      const heads = m.querySelectorAll(headSel);
+      if (heads.length === headCount) stuckIdx.forEach((i) => heads[i].classList.add("is-stuck"));
+    }
     lastRenderedLeftHTML = h;
     lastRenderedLeftParts = parts;
   }
@@ -2137,8 +2257,9 @@ function renderWQ(ri, qi) {
     <div class="q-header-left" role="button" tabindex="0" onclick="toggleQuestion(${ri},${qi})">
       <span class="q-chevron">▼</span>
       <div class="question-title">
+        <span class="q-round-tag rt-${Math.min(ri, 3) + 1}" aria-hidden="true">${esc(roundTitle(ri))}</span>
         <span>Q${qi + 1}</span>
-        ${locked ? `<span class="q-badge q-locked-badge" title="${esc(questionLockedMessage(ri, qi))}">Score Q${previousQuestion(ri, qi).qi + 1} first</span>` : qs.total ? `<span class="${badgeCls}">${badgeText}</span>` : ""}
+        ${locked ? `<span class="q-badge q-locked-badge" title="${esc(questionLockedMessage(ri, qi))}">${LOCK_BADGE_SVG}${questionLockedBadge(ri, qi)}</span>` : qs.total ? `<span class="${badgeCls}">${badgeText}</span>` : ""}
       </div>
     </div>
     <div class="q-header-right">
@@ -2297,7 +2418,7 @@ function renderBQ(ri) {
   const bqLocked = bonusLocked(ri);
   let badge = "";
   if (bqLocked)
-    badge = `<span class="q-badge q-badge-lg q-locked-badge" title="${esc(bonusLockedMessage(ri))}">Score Q4 first</span>`;
+    badge = `<span class="q-badge q-badge-lg q-locked-badge" title="${esc(bonusLockedMessage(ri))}">${LOCK_BADGE_SVG}Score Q4 first</span>`;
   else if (n) {
     if (beer)
       badge =
@@ -2317,7 +2438,7 @@ function renderBQ(ri) {
   const bqStyle = BONUS_Q_STYLE[ri] || { cls: "" };
   const bqKey = "b" + ri;
   const sortBtns = `${sortBtnHtml(bqKey, (ti) => bonusAnswered(ri, ti), `sortBonusQuestion(${ri})`)}`;
-  let h = `<div class="${blockCls}" id="bqblock-${ri}"><div class="q-header"><div class="q-header-left" role="button" tabindex="0" onclick="toggleBonusQ(${ri})"><span class="q-chevron">\u25BC</span><div class="question-title bonus-title"><div class="bonus-title-top"><span class="${bqStyle.cls}">Q5</span>${badge}</div><span class="${bqStyle.cls} bonus-title-sub">BONUS (0-4 \u00D7 5)</span></div></div><div class="q-header-right">${sortBtns}</div>${loadPrefs().qResultToggle ? renderQStatsRow(bonusBreakdown(gameState.rounds[ri].bonus, gameState.teams.length), " parts") : ""}</div><div class="q-body">`;
+  let h = `<div class="${blockCls}" id="bqblock-${ri}"><div class="q-header"><div class="q-header-left" role="button" tabindex="0" onclick="toggleBonusQ(${ri})"><span class="q-chevron">\u25BC</span><div class="question-title bonus-title"><span class="q-round-tag rt-${Math.min(ri, 3) + 1}" aria-hidden="true">${esc(roundTitle(ri))}</span><div class="bonus-title-top"><span class="${bqStyle.cls}">Q5</span>${badge}</div><span class="${bqStyle.cls} bonus-title-sub">BONUS (0-4 \u00D7 5)</span></div></div><div class="q-header-right">${sortBtns}</div>${loadPrefs().qResultToggle ? renderQStatsRow(bonusBreakdown(gameState.rounds[ri].bonus, gameState.teams.length), " parts") : ""}</div><div class="q-body">`;
   const bqTeamOrder = questionTeamOrder(questionSortPending[bqKey]);
   bqTeamOrder.forEach((ti) => {
     const t = gameState.teams[ti];
@@ -2394,7 +2515,7 @@ function renderSpecialWager(type) {
   const swLocked = swRi >= 0 && bonusLocked(swRi, type);
   let swBadge = "";
   if (swLocked)
-    swBadge = `<span class="q-badge q-locked-badge" title="${esc(bonusLockedMessage(swRi))}">Score Q4 first</span>`;
+    swBadge = `<span class="q-badge q-locked-badge" title="${esc(bonusLockedMessage(swRi))}">${LOCK_BADGE_SVG}Score Q4 first</span>`;
   else if (swN) {
     if (beer)
       swBadge = `<span class="q-badge q-beer">${ICON_BEER} Beer Round!</span>`;
@@ -2411,7 +2532,7 @@ function renderSpecialWager(type) {
   // everywhere else.
   const swResultToggle = !!loadPrefs().qResultToggle;
   const sortBtns = `${sortBtnHtml(swKey, (ti) => swAnswered(type, ti), `sortSpecialWager('${type}')`)}`;
-  let h = `<div class="${sectionCls}${beer ? " beer-round" : ""}${swLocked ? " q-locked" : ""}${swCollapsed ? " sw-collapsed" : ""}" id="swblock-${type}"><div class="sw-header"><div class="sw-header-left" role="button" tabindex="0" onclick="toggleSpecialWager('${type}')"><span class="q-chevron">\u25BC</span><h3 class="sw-title"><span class="sw-title-row">Q5${swBadge}</span><span class="sw-title-sub">${titleSub}</span></h3></div><div class="q-header-right">${sortBtns}</div>${swResultToggle ? renderQStatsRow(scoreBreakdown(data, swN)) : ""}</div>`;
+  let h = `<div class="${sectionCls}${beer ? " beer-round" : ""}${swLocked ? " q-locked" : ""}${swCollapsed ? " sw-collapsed" : ""}" id="swblock-${type}"><div class="sw-header"><div class="sw-header-left" role="button" tabindex="0" onclick="toggleSpecialWager('${type}')"><span class="q-chevron">\u25BC</span><h3 class="sw-title">${swRi >= 0 ? `<span class="q-round-tag rt-${Math.min(swRi, 3) + 1}" aria-hidden="true">${esc(roundTitle(swRi))}</span>` : ""}<span class="sw-title-row">Q5${swBadge}</span><span class="sw-title-sub">${titleSub}</span></h3></div><div class="q-header-right">${sortBtns}</div>${swResultToggle ? renderQStatsRow(scoreBreakdown(data, swN)) : ""}</div>`;
   // No "Beer Round! Everyone got it right!" stripe under the header. The header's own Beer Round
   // badge is two inches away and says the same thing, and the whole block is already washed gold
   // with a gold border — three statements of one fact. Same call, same reasoning, as removing the
@@ -2861,6 +2982,37 @@ function removeTeamAt(ti) {
   const maxExcludeN = Math.max(1, activeTeamCount() - 1);
   if ((gameState.meta.excludeTopN || 2) > maxExcludeN)
     gameState.meta.excludeTopN = maxExcludeN;
+}
+// Advanced Settings > Shuffle Teams: randomise the entry order (Fisher-Yates), e.g. after importing
+// the same regulars from a previous game. Only before scoring starts, so no score is ever
+// reattached to a different team; per-team state that follows a team by position is reset.
+function syncShuffleBtn() {
+  const b = document.getElementById("shuffleTeamsBtn");
+  if (b) b.disabled = gameState.teams.length < 2 || checkGameStarted();
+}
+function shuffleTeams() {
+  if (gameState.teams.length < 2) return showToast("Add at least two teams to shuffle.");
+  if (checkGameStarted()) return showToast("Scoring has started, so the team order is locked.");
+  const order = gameState.teams.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const newIdx = new Map(order.map((old, ni) => [old, ni]));
+  gameState.teams = order.map((old) => gameState.teams[old]);
+  const cw = gameState.craftPrizeWinner;
+  if (cw && cw.teamId) {
+    const at = gameState.teams.findIndex((t) => t.id === cw.teamId);
+    if (at < 0) gameState.craftPrizeWinner = null;
+    else cw.ti = at;
+  }
+  adjOpenTeams = new Set([...adjOpenTeams].map((i) => newIdx.get(i)).filter((i) => i != null));
+  for (const key in questionSortPending)
+    questionSortPending[key] = new Set([...questionSortPending[key]].map((i) => newIdx.get(i)).filter((i) => i != null));
+  teamSortSnapshot = undefined;
+  announce("Team order shuffled");
+  autosave();
+  renderAll();
 }
 // Advanced Settings: delete every team that has no Final score guess (never leaves the roster empty).
 async function removeTeamsWithoutGuess() {

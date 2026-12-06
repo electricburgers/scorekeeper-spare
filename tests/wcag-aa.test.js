@@ -25,6 +25,13 @@ describe("WCAG AA fixes stay fixed", () => {
     assert.doesNotMatch(css.match(/\.pts-zero,\.bonus-pts\.pts-zero\{[^}]*\}/)[0], /opacity/);
     assert.doesNotMatch(css.match(/\.cp-note\{[^}]*\}/)[0], /opacity/);
   });
+  it("the Finish checklist's no-Craft-Prize note uses the AA gold text token, not the bright fill gold", () => {
+    assert.match(css, /\.finish-warn\{[^}]*color:var\(--badge-gold-fg\)/);
+  });
+  it("the round ribbon is inverse neutral colors and its space is always reserved", () => {
+    assert.match(css, /\.q-round-tag\{[^}]*background:var\(--text-primary\);color:var\(--bg-primary\)/);
+    assert.match(css, /\.q-header,\.special-section \.sw-header[^{]*\{padding-top:22px\}/);
+  });
   it("sort buttons use the AA text token, not the fill token", () => {
     assert.match(css, /\.q-sort-btn,\.q-alpha-btn\{background:transparent;color:var\(--txt-cyan\)/);
   });
@@ -40,5 +47,16 @@ describe("WCAG AA fixes stay fixed", () => {
     assert.match(faqCss, /\.faq-search::placeholder\s*\{[^}]*color:\s*var\(--text-muted\)/);
     assert.match(faqCss, /\.faq-search\s*\{[^}]*border:\s*1px solid var\(--border-control\)/);
     assert.match(faqCss, /\.faq-expand-sep\s*\{[^}]*color:\s*var\(--text-muted\)/);
+  });
+});
+
+describe("Event Details section pills pass AA", () => {
+  it("dark and light pill fill/text pairs stay at 4.5:1 or better", () => {
+    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    assert.match(css, /\[data-theme="dark"\]\{--meta-pill-bg:#2b4a8f;--meta-pill-fg:#fff\}/);
+    assert.match(css, /\[data-theme="light"\]\{--meta-pill-bg:#cfe0fa;--meta-pill-fg:#0b2a5c\}/);
+    assert.ok(ratio("#2b4a8f", "#ffffff") >= 4.5);
+    assert.ok(ratio("#cfe0fa", "#0b2a5c") >= 4.5);
   });
 });

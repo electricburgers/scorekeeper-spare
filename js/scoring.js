@@ -172,6 +172,7 @@ function freshState() {
       craftPartnerTown: "",
       bonusItem: "",
       staffNames: "",
+      prizes: [], // prize text by place: [0] = 1st place; shown under the team in Final Results
       excludeTopN: 2,
       mode: "regular",
       themeName: "",
@@ -271,6 +272,9 @@ function migrateState(s) {
     s.meta[k] = typeof s.meta[k] === "string" ? s.meta[k] : "";
   });
   if (!GAME_MODES.includes(s.meta.mode)) s.meta.mode = "regular";
+  s.meta.prizes = (Array.isArray(s.meta.prizes) ? s.meta.prizes : [])
+    .slice(0, MAX_PRIZES)
+    .map((p) => String(typeof p === "string" ? p : "").slice(0, FIELD_MAX.prize));
   // The same limits the inputs carry as maxlength, applied again to whatever comes IN. maxlength
   // only stops a person typing past it — it does nothing for a value arriving from a loaded .json
   // file, an older session saved before these limits existed, or a paste handled by script. The
@@ -387,8 +391,8 @@ function questionHasResponse(ri, qi) {
   return questionResponseCount(ri, qi) > 0;
 }
 // Teams scored on a question. The next question / bonus stays locked until one team is scored,
-// or two when Settings > Advanced > Scoring > Unlock Next Question is set to "2 teams"
-// (capped at the team count, so a one-team game never deadlocks).
+// or two, or all active teams but one or three (but 3 is the default), per Settings > Advanced > Scoring > Unlock
+// Next Question (capped at the active team count, floor 1). With one active team (or none) the lock is off.
 function questionResponseCount(ri, qi) {
   const q = gameState.rounds[ri] && gameState.rounds[ri].questions[qi];
   if (!q) return 0;
@@ -396,18 +400,59 @@ function questionResponseCount(ri, qi) {
   for (const k in q) if (q[k]) n++;
   return n;
 }
+// Unlock Next Question has four modes: "one" team, "two" teams, "most" (every active team but
+// one) or "most3" (every active team but three, the default since v23.42: a few teams that left
+// or never answer don't hold the game up). A saved pre-v23.36 lockTwoTeams:true keeps meaning two.
+function lockMode() {
+  const p = loadPrefs();
+  return p.lockMode || (p.lockTwoTeams ? "two" : "most3");
+}
 function lockTeamsNeeded() {
-  const want = loadPrefs().lockTwoTeams ? 2 : 1;
-  return Math.max(1, Math.min(want, gameState.teams.length));
+  const active = activeTeamCount();
+  if (active <= 1) return 0; // a lone team has nothing to wait for: the lock is off
+  const mode = lockMode();
+  const want = mode === "one" ? 1 : mode === "two" ? 2 : mode === "most" ? active - 1 : active - 3;
+  return Math.max(1, Math.min(want, active));
+}
+function lockNeedText() {
+  const n = lockTeamsNeeded();
+  return n + " team" + (n > 1 ? "s" : "");
 }
 function previousQuestion(ri, qi) {
   if (qi > 0) return { ri, qi: qi - 1 };
   if (ri > 0) return { ri: ri - 1, qi: 3 };
   return null;
 }
+// Round 1+ Q1 waits on the previous round's Bonus (the Q5 Bonus Question, or the Q5 wager in the
+// rounds that have one instead), not its Q4. Returns the teams scored there, or null when that
+// round has no Q5 at all (then Q4 is the gate, as before).
+function prevRoundBonusCount(ri) {
+  const pr = ri - 1;
+  const type = roundWagerType(pr);
+  let store = null;
+  if (hasBonusQ(pr)) store = gameState.rounds[pr] && gameState.rounds[pr].bonus;
+  else if (type) store = wagerStore(type);
+  if (!store) return null;
+  let n = 0;
+  for (const k in store) {
+    const v = store[k];
+    if (v && typeof v === "object" ? v.wager != null && v.wager !== "" && v.correct != null : v != null) n++;
+  }
+  return n;
+}
 function questionLocked(ri, qi) {
+  if (qi === 0 && ri > 0) {
+    const n = prevRoundBonusCount(ri);
+    if (n != null) return n < lockTeamsNeeded() && !questionHasResponse(ri, qi);
+  }
   const prev = previousQuestion(ri, qi);
   return !!prev && questionResponseCount(prev.ri, prev.qi) < lockTeamsNeeded() && !questionHasResponse(ri, qi);
+}
+// Short badge text for a locked question: "Score Q3 first", or "SCORE R1 BONUS FIRST" on a Q1.
+function questionLockedBadge(ri, qi) {
+  if (qi === 0 && ri > 0 && prevRoundBonusCount(ri) != null) return "SCORE R" + ri + " BONUS FIRST";
+  const prev = previousQuestion(ri, qi);
+  return "Score Q" + (prev.qi + 1) + " first";
 }
 // The round's Q5 Bonus Question follows the same rule: locked until that round's Q4 has a response (two teams if the Unlock setting asks for it)
 // (and, like the questions, never locked once it already holds a score).
@@ -417,18 +462,25 @@ function bonusLocked(ri, type) {
   const b = type ? wagerStore(type) : gameState.rounds[ri] && gameState.rounds[ri].bonus;
   return !(b && Object.keys(b).length);
 }
+// Locked-tap toast text. With more than one team needed it says how many MORE teams to score and how
+// far along the count is ("needs 2 more teams scored (3 of 5 done)"), plus a pause hint: a team that
+// left or never answers can be paused and stops counting. With one team needed it stays "no responses yet".
+const LOCK_PAUSE_HINT = " Did a team leave? Pause them and they stop counting.";
+function lockProgressMessage(name, have, after) {
+  const need = lockTeamsNeeded();
+  if (need <= 1) return name + " has no responses yet. Score it first " + after + ".";
+  const more = Math.max(1, need - have);
+  return name + " needs " + more + " more team" + (more > 1 ? "s" : "") + " scored (" + have + " of " + need + " done) " + after + "." + LOCK_PAUSE_HINT;
+}
 function bonusLockedMessage(ri) {
-  return lockTeamsNeeded() > 1
-    ? "R" + (ri + 1) + "-Q4 needs 2 teams scored first before the Bonus Question."
-    : "R" + (ri + 1) + "-Q4 has no responses yet. Score it first before the Bonus Question.";
+  return lockProgressMessage("R" + (ri + 1) + "-Q4", questionResponseCount(ri, 3), "before the Bonus Question");
 }
 function questionLockedMessage(ri, qi) {
   const prev = previousQuestion(ri, qi);
   if (!prev) return "";
-  const name = "R" + (prev.ri + 1) + "-Q" + (prev.qi + 1);
-  return lockTeamsNeeded() > 1
-    ? name + " needs 2 teams scored first so you stay on the right question."
-    : name + " has no responses yet. Score it first so you stay on the right question.";
+  const after = "before this question unlocks";
+  if (qi === 0 && ri > 0 && prevRoundBonusCount(ri) != null) return lockProgressMessage("R" + ri + " Bonus", prevRoundBonusCount(ri), after);
+  return lockProgressMessage("R" + (prev.ri + 1) + "-Q" + (prev.qi + 1), questionResponseCount(prev.ri, prev.qi), after);
 }
 
 // BEER ROUND: question is a beer round if every team has been marked AND all are correct

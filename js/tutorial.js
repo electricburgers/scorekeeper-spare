@@ -433,7 +433,7 @@ const Tutorial = (function () {
       } else if (t === "#sec-meta") {
         out.push({
           ...s,
-          text: "Every game starts with Event Details — I've pre-filled the date, location, craft partner, bonus item, and restaurant staff. You'll fill in Theme Name, Quiz ID and Host Name next.",
+          text: "Every game starts with Event Details. I've pre-filled the date and location. You'll fill in Theme Name, Quiz ID and Host Name next. Craft partner, bonus item, restaurant staff and prizes sit in the same card, further down.",
         });
       } else if (t === '.team-entry:first-child input[type="number"]') {
         out.push({ ...s, text: s.text.replace("1-146", "1-95") });
@@ -484,7 +484,7 @@ const Tutorial = (function () {
       },
       {
         target: "#sec-meta",
-        text: "Every game starts with Event Details — I've pre-filled the date, location, craft partner, bonus item, and restaurant staff. You'll fill in Quiz ID and Host Name next.",
+        text: "Every game starts with Event Details. I've pre-filled the date and location. You'll fill in Quiz ID and Host Name next. Craft partner, bonus item, restaurant staff and prizes sit in the same card, further down.",
         advance: "manual",
       },
       {
@@ -502,6 +502,12 @@ const Tutorial = (function () {
         advance: "manual",
         alwaysShowDone: true,
         done: () => !!(gameState.meta.hostName || "").trim(),
+      },
+      {
+        target: ".prize-row input",
+        calloutPosition: "above",
+        text: `In the Prizes part of Event Details, list your prizes here, 1st place, 2nd place and 3rd. ${tapWordCap()} Add prize for more places, up to 10. Each prize shows in a colored gift pill under the team's name in Final Results. ${tapWordCap()} Next to keep going.`,
+        advance: "manual",
       },
       {
         // Starts on the ⚙️ gear icon; once the host actually taps it open, follows the
@@ -604,7 +610,7 @@ const Tutorial = (function () {
         // The last auto-added team, not the host's own. Pause then resume, so the rest of the
         // practice game still has all five. togglePause() calls renderAll(), which is hooked.
         target: '.team-entry[data-ti="4"] .pause-team',
-        text: `If a team leaves early, you can pause them. They come off the scoring lists and the Craft Prize Drawing, but their points are kept and they stay in Final Results. Try it: ${tapWord()} the pause button for ${gameState.teams[4]?.name || PRACTICE_TEAMS[3]}, then ${tapWord()} it again to bring them back.`,
+        text: `If a team leaves early, you can pause them. They come off the scoring lists, the question lock (it only waits on teams still playing) and the Craft Prize Drawing, but their points are kept and they stay in Final Results. Try it: ${tapWord()} the pause button for ${gameState.teams[4]?.name || PRACTICE_TEAMS[3]}, then ${tapWord()} it again to bring them back.`,
         advance: "on-click",
         fill: () => {
           sawTeamPaused = false;
@@ -662,6 +668,15 @@ const Tutorial = (function () {
             a.correct === true
           );
         },
+      },
+      {
+        // Q2 is locked here: only one of the five practice teams is scored on Q1, and the default
+        // Unlock Next Question needs all but 3 (two of five). The step explains the lock and why
+        // a team that left or never answers has to be paused (paused teams stop counting).
+        target: "#qblock-0-1 .q-header",
+        calloutPosition: "above",
+        text: `See the padlock on Q2? Questions unlock in order: Q2 waits until enough teams are scored on Q1. By default that is every team but three (Settings > Advanced > Unlock Next Question changes it). Teams that left or never answer would hold things up, so pause them with the pause button on their row and they stop counting. ${tapWordCap()} Next.`,
+        advance: "manual",
       },
       {
         // Right after the host scores their first real question — a natural pause to show
@@ -834,7 +849,7 @@ const Tutorial = (function () {
         // regardless of where that team lands in the ranking, so this is stable no matter the
         // final order.
         target: '#sec-final tr[onclick="openAudit(0)"] .ta-name-clickable',
-        text: `${tapWordCap()} ${team0Name()}'s name to open their Team Report. It shows their rank and where every point came from, which helps if a team questions their score. ${tapWordCap()} a team name during a real game to open it too.`,
+        text: `${tapWordCap()} ${team0Name()}'s name to open their Team Report. It shows their rank, the game date, any prize they won, and where every point came from, which helps if a team questions their score. ${tapWordCap()} a team name during a real game to open it too.`,
         advance: "on-click",
         fill: () => {
           auditOpened = false;

@@ -387,19 +387,472 @@ function progressionData() {
   return { labels, series };
 }
 
+// Points each team earned IN each round (Q1-4 plus the wager that closes it). Bonus Item / NJCB /
+// manual adjustments are left out because they belong to no round.
+function roundPointsData() {
+  const { labels } = progressionData();
+  const series = gameState.teams.map((t, ti) => {
+    const pts = labels.map((_, ri) => {
+      const wt = roundWagerType(ri);
+      return roundSub(ti, ri) + (wt ? wagerPts(wt, ti) : 0);
+    });
+    return { index: ti, name: t.name || "Team " + (ti + 1), pts };
+  });
+  return { labels, series };
+}
+// Each team's place after each round (1 = leading). Teams level on points share a place.
+function rankData() {
+  const { labels, series } = progressionData();
+  return {
+    labels,
+    series: series.map((s) => ({
+      index: s.index,
+      name: s.name,
+      pts: s.pts.map((v, ri) => 1 + series.filter((o) => o.pts[ri] > v).length),
+    })),
+  };
+}
+// How many points each team trails the round's leader by (0 = leading), after each round.
+function gapData() {
+  const { labels, series } = progressionData();
+  return {
+    labels,
+    series: series.map((s) => ({
+      index: s.index,
+      name: s.name,
+      pts: s.pts.map((v, ri) => Math.max(...series.map((o) => o.pts[ri])) - v),
+    })),
+  };
+}
+// The most points a team could still add: every unscored Q1-4 at the biggest wager it has left in
+// that round, an unscored bonus question at its best, and every wager that is not scored yet at its cap.
+function remainingMax(ti) {
+  let left = 0;
+  for (let ri = 0; ri < roundCount(); ri++) {
+    const rd = gameState.rounds[ri];
+    const unused = roundWagers(ri).slice();
+    let open = 0;
+    for (let qi = 0; qi < 4; qi++) {
+      const a = rd.questions[qi][ti];
+      if (!isAnswered(a)) {
+        open++;
+        continue;
+      }
+      if (isRivals()) continue;
+      const at = unused.indexOf(a.wager);
+      if (at >= 0) unused.splice(at, 1);
+    }
+    if (isRivals()) left += open * RIVALS_PLACE_POINTS[1];
+    else left += unused.sort((x, y) => y - x).slice(0, open).reduce((t, v) => t + v, 0);
+    if (hasBonusQ(ri) && rd.bonus[ti] == null) left += 20;
+    const wt = roundWagerType(ri);
+    if (wt) {
+      const w = wagerStore(wt)[ti];
+      if (!w || w.correct == null) left += wagerMax(wt);
+    }
+  }
+  return left;
+}
+// ---- Catch the leaders -------------------------------------------------------------------------
+// Each team's hit rate so far (right / scored), pulled toward the whole field's rate so a team that
+// has only answered a few questions is not read as perfect or hopeless. The pull is worth
+// SHRINK_K questions, so it fades as a team's own record builds up.
+const CATCH_SHRINK_K = 8;
+const CATCH_SIMS = 2000;
+function teamRecords() {
+  const rec = new Map();
+  const field = { right: 0, n: 0 };
+  const places = [0, 0, 0, 0]; // Rivals: how often the field landed #1, #2, #3, elsewhere
+  const tally = (ti, right, n) => {
+    const r = rec.get(ti) || { right: 0, n: 0 };
+    r.right += right;
+    r.n += n;
+    rec.set(ti, r);
+    field.right += right;
+    field.n += n;
+  };
+  gameState.teams.forEach((t, ti) => {
+    if (isPaused(ti)) return;
+    for (let ri = 0; ri < roundCount(); ri++) {
+      const rd = gameState.rounds[ri];
+      for (let qi = 0; qi < 4; qi++) {
+        const a = rd.questions[qi][ti];
+        if (!isAnswered(a)) continue;
+        if (a.place !== undefined) places[a.place ? a.place - 1 : 3]++;
+        else tally(ti, a.correct ? 1 : 0, 1);
+      }
+      if (hasBonusQ(ri) && rd.bonus[ti] != null) tally(ti, rd.bonus[ti], 4);
+      const wt = roundWagerType(ri);
+      const w = wt && wagerStore(wt)[ti];
+      if (w && w.correct != null) tally(ti, w.correct ? 1 : 0, 1);
+    }
+  });
+  const fieldRate = field.n ? field.right / field.n : 0.5;
+  const rate = (ti) => {
+    const r = rec.get(ti) || { right: 0, n: 0 };
+    return (r.right + CATCH_SHRINK_K * fieldRate) / (r.n + CATCH_SHRINK_K);
+  };
+  return { rate, fieldRate, places };
+}
+// What is still to be played for one team: the wagers it has not used in each round (it may
+// assign them to the open questions in any order), the open bonus questions, and the closing
+// wagers, with their chosen amount when one is already entered.
+function teamFuture(ti) {
+  const f = { qWagers: [], qOpen: 0, bonus: 0, wagers: [] };
+  for (let ri = 0; ri < roundCount(); ri++) {
+    const rd = gameState.rounds[ri];
+    const unused = roundWagers(ri).slice();
+    let open = 0;
+    for (let qi = 0; qi < 4; qi++) {
+      const a = rd.questions[qi][ti];
+      if (!isAnswered(a)) {
+        open++;
+        continue;
+      }
+      const at = unused.indexOf(a.wager);
+      if (at >= 0) unused.splice(at, 1);
+    }
+    f.qOpen += open;
+    if (open) f.qWagers.push({ open, unused });
+    if (hasBonusQ(ri) && rd.bonus[ti] == null) f.bonus++;
+    const wt = roundWagerType(ri);
+    if (wt) {
+      const w = wagerStore(wt)[ti];
+      if (!w || w.correct == null) {
+        const set = w && w.wager != null && w.wager !== "" ? +w.wager : 0;
+        f.wagers.push({ amount: set, max: wagerMax(wt) });
+      }
+    }
+  }
+  return f;
+}
+// A small seeded generator: the same game always gives the same estimate, so the figures do not
+// wobble each time the chart is redrawn or saved.
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Plays the rest of the game CATCH_SIMS times and returns, per team, the share of those games it
+// finishes first and in the top 3. A team's open questions are right with its own (shrunk) hit
+// rate, it spreads its unused wagers over them at random, and a closing wager it has not picked is
+// a random amount up to the cap. Ties count in the team's favor, so the figures lean slightly up.
+function catchupOdds(active) {
+  const { rate, fieldRate, places } = teamRecords();
+  const rivals = isRivals();
+  const placeTotal = places.reduce((t, v) => t + v, 0);
+  const placeWeights = placeTotal ? places.map((v) => v / placeTotal) : [0.1, 0.1, 0.1, 0.7];
+  const placePts = [10, 7, 4, 0];
+  const info = active.map((ti) => ({ ti, p: rivals ? fieldRate : rate(ti), now: grandTotal(ti), fut: teamFuture(ti) }));
+  let seed = 7;
+  info.forEach((x) => (seed = (Math.imul(seed, 31) + x.now * 131 + x.fut.qOpen * 7 + x.fut.wagers.length) >>> 0));
+  const rnd = seededRandom(seed);
+  const sims = info.length > 40 ? 1000 : CATCH_SIMS;
+  const wins = new Array(info.length).fill(0);
+  const podium = new Array(info.length).fill(0);
+  const totals = new Array(info.length);
+  const topN = Math.min(3, info.length);
+  for (let s = 0; s < sims; s++) {
+    info.forEach((x, k) => {
+      let t = x.now;
+      if (rivals) {
+        for (let q = 0; q < x.fut.qOpen; q++) {
+          let u = rnd(),
+            i = 0;
+          while (i < 3 && u >= placeWeights[i]) u -= placeWeights[i++];
+          t += placePts[i];
+        }
+      } else {
+        x.fut.qWagers.forEach((g) => {
+          const pool = g.unused.slice();
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(rnd() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+          }
+          for (let q = 0; q < g.open && q < pool.length; q++) if (rnd() < x.p) t += pool[q];
+        });
+        for (let b = 0; b < x.fut.bonus; b++) for (let q = 0; q < 4; q++) if (rnd() < x.p) t += 5;
+      }
+      x.fut.wagers.forEach((w) => {
+        const amt = w.amount || 1 + Math.floor(rnd() * w.max);
+        t += rnd() < x.p ? amt : -amt;
+      });
+      totals[k] = t;
+    });
+    const sortedDesc = totals.slice().sort((a, b) => b - a);
+    const topBar = sortedDesc[0];
+    const podiumBar = sortedDesc[topN - 1];
+    totals.forEach((t, k) => {
+      if (t >= topBar) wins[k]++;
+      if (t >= podiumBar) podium[k]++;
+    });
+  }
+  return new Map(info.map((x, k) => [x.ti, { first: wins[k] / sims, third: podium[k] / sims }]));
+}
+// Can each team still reach 1st, or the top 3, and how likely is it? Three layers per cell:
+//   - "Clinched": no one else can pass it even with a perfect finish (exact, no estimate).
+//   - "Out": it cannot get there even with a perfect finish while the others add nothing (exact).
+//   - otherwise a percent chance from catchupOdds(), plus how many points it needs to draw level.
+let catchupCache = { key: "", rows: null };
+// "As of" point for the chart: by "now" (live), by "round" (after a whole round) or by "question"
+// (after one question, bonus or closing wager). `key` names one step from catchupSteps().
+let catchupAt = { by: "now", key: "" };
+// Every step of the game in play order, flagged with whether any team has been scored on it.
+function catchupSteps() {
+  const steps = [];
+  for (let ri = 0; ri < roundCount(); ri++) {
+    const rd = gameState.rounds[ri];
+    const live = (get) => gameState.teams.some((t, ti) => !isPaused(ti) && get(ti));
+    for (let qi = 0; qi < 4; qi++)
+      steps.push({ key: ri + ":q" + qi, ri, label: "R" + (ri + 1) + " Q" + (qi + 1), has: live((ti) => isAnswered(rd.questions[qi][ti])) });
+    if (hasBonusQ(ri)) steps.push({ key: ri + ":b", ri, label: "R" + (ri + 1) + " Bonus", has: live((ti) => rd.bonus[ti] != null) });
+    const wt = roundWagerType(ri);
+    if (wt) {
+      const st = wagerStore(wt);
+      const name = wt === "halftime" ? "Halftime" : wt === "final" ? "Final" : "Q5";
+      steps.push({ key: ri + ":w", ri, label: "R" + (ri + 1) + " " + name, has: live((ti) => st[ti] && st[ti].correct != null), last: true });
+    }
+    steps[steps.length - 1].last = true; // the round's closing step
+  }
+  return steps;
+}
+// The steps offered for the current "by": only up to the last one anyone has been scored on.
+function catchupChoices(by) {
+  const steps = catchupSteps();
+  let end = -1;
+  steps.forEach((s, i) => s.has && (end = i));
+  const upTo = steps.slice(0, end + 1);
+  if (by === "round") return upTo.filter((s) => s.last).map((s) => ({ ...s, label: "After round " + (s.ri + 1) }));
+  return upTo.map((s) => ({ ...s, label: "After " + s.label }));
+}
+// The pick that is really in effect: null when live or when the saved pick no longer exists.
+function catchupPick() {
+  if (catchupAt.by === "now") return null;
+  return catchupChoices(catchupAt.by).find((s) => s.key === catchupAt.key) || null;
+}
+function catchupSetBy(by) {
+  catchupAt = { by, key: "" };
+  const list = by === "now" ? [] : catchupChoices(by);
+  if (list.length) catchupAt.key = list[list.length - 1].key;
+  else catchupAt.by = "now";
+  renderChartModal();
+}
+function catchupSetKey(key) {
+  catchupAt.key = key;
+  renderChartModal(true);
+}
+// A copy of the game as it stood right after `pick`: everything scored later is blanked, and the
+// Bonus Item / NJCB / manual adjustments (tied to no round) are left out.
+function gameAsOf(pick) {
+  const copy = JSON.parse(JSON.stringify(gameState));
+  const steps = catchupSteps();
+  const at = steps.findIndex((s) => s.key === pick.key);
+  steps.slice(at + 1).forEach((s) => {
+    const rd = copy.rounds[s.ri];
+    const [, what] = s.key.split(":");
+    if (what[0] === "q") rd.questions[+what[1]] = {};
+    else if (what === "b") rd.bonus = {};
+    else {
+      const wt = roundWagerType(s.ri);
+      const store = wt === "wager1" ? copy.wager1 : wt === "wager3" ? copy.wager3 : wt === "final" ? copy.finalWager : copy.halftime;
+      Object.keys(store).forEach((k) => delete store[k]);
+    }
+  });
+  copy.teams.forEach((t) => {
+    t.bonusItem = false;
+    t.njcb = false;
+    t.adjustment = 0;
+  });
+  return copy;
+}
+function catchupData() {
+  // The simulation is the slow part and the chart asks twice per draw (picture and alt text), so
+  // the last answer is kept until the game itself changes.
+  const pick = catchupPick();
+  const key = JSON.stringify(gameState) + "|" + (pick ? pick.key : "");
+  if (catchupCache.key === key) return catchupCache.rows;
+  let rows;
+  if (!pick) rows = catchupRows();
+  else {
+    // Score the trimmed copy with the same code, then put the live game back.
+    const live = gameState,
+      memo = scoreMemo;
+    gameState = gameAsOf(pick);
+    scoreMemo = null;
+    try {
+      rows = catchupRows();
+    } finally {
+      gameState = live;
+      scoreMemo = memo;
+    }
+  }
+  catchupCache = { key, rows };
+  return rows;
+}
+function catchupRows() {
+  const active = ranked().map((r) => r.index).filter((ti) => !isPaused(ti));
+  const total = (ti) => grandTotal(ti);
+  const left = new Map(active.map((ti) => [ti, remainingMax(ti)]));
+  const sorted = active.map(total).sort((a, b) => b - a);
+  const bars = { first: sorted[0], third: sorted[Math.min(2, sorted.length - 1)] };
+  const odds = catchupOdds(active);
+  const target = (ti, kind, place, label) => {
+    const bar = bars[kind];
+    const need = bar - total(ti);
+    const reach = left.get(ti);
+    // Clinched: fewer than `place` others could still end level with or above this team.
+    const rivalsAbove = active.filter((o) => o !== ti && total(o) + left.get(o) >= total(ti)).length;
+    const clinched = rivalsAbove < place;
+    if (clinched) return { text: "Clinched", state: "in", prob: 1, need: 0 };
+    if (need > reach) return { text: "Out (" + need + " back)", state: "out", prob: 0, need };
+    const prob = odds.get(ti)[kind];
+    const shown = Math.max(1, Math.min(99, Math.round(prob * 100)));
+    return need <= 0
+      ? { text: label + " " + shown + "%", state: "in", prob, need }
+      : { text: shown + "%, needs " + need, state: "alive", prob, need };
+  };
+  return active.map((ti) => ({
+    index: ti,
+    name: gameState.teams[ti].name || "Team " + (ti + 1),
+    total: total(ti),
+    left: left.get(ti),
+    first: target(ti, "first", 1, "Leading"),
+    third: target(ti, "third", 3, "In top 3"),
+  }));
+}
+// Percent of scoring teams that got each scored question right, in game order. A question nobody
+// has been scored on yet is left out, as are Revolution Rivals places (no right/wrong there).
+let diffCraftQ = true; // true = Round 4 Q4 was the Craft Partner question: kept, but labeled "Craft"
+function diffSetCraftQ(on) {
+  diffCraftQ = !!on;
+  renderChartModal();
+}
+// A labeled on/off switch (a checkbox with role=switch), used for the chart-only options.
+function chartToggle(id, label, on, handler) {
+  return `<label class="ht-toggle"><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} onchange="${handler}(this.checked)"><span>${label}</span></label>`;
+}
+function difficultyControls() {
+  return chartToggle("chartCraftSw", "R4 Q4 was the Craft Partner question", diffCraftQ, "diffSetCraftQ");
+}
+function difficultyData() {
+  const items = [];
+  const add = (label, round, answers) => {
+    const done = answers.filter((a) => a && a.correct != null && (a.place !== undefined || (a.wager != null && a.wager !== "")));
+    const real = answers.filter((a) => a && a.correct != null && a.place === undefined);
+    if (!real.length || !done.length) return;
+    const right = real.filter((a) => a.correct).length;
+    items.push({ label, round, n: real.length, right, pct: Math.round((right / real.length) * 100) });
+  };
+  for (let ri = 0; ri < roundCount(); ri++) {
+    for (let qi = 0; qi < 4; qi++) {
+      const answers = [];
+      gameState.teams.forEach((t, ti) => {
+        if (!isPaused(ti)) answers.push(gameState.rounds[ri].questions[qi][ti]);
+      });
+      add(diffCraftQ && ri === 3 && qi === 3 ? "Craft" : "Q" + (qi + 1), ri + 1, answers);
+    }
+    if (hasBonusQ(ri)) {
+      // A bonus is four parts per team; the bar is the share of all parts answered right.
+      let n = 0,
+        right = 0;
+      gameState.teams.forEach((t, ti) => {
+        const b = gameState.rounds[ri].bonus[ti];
+        if (!isPaused(ti) && b != null) {
+          n += 4;
+          right += b;
+        }
+      });
+      if (n) items.push({ label: "Bonus", round: ri + 1, n, right, pct: Math.round((right / n) * 100) });
+    }
+    const wt = roundWagerType(ri);
+    if (wt) {
+      const st = wagerStore(wt);
+      const answers = [];
+      gameState.teams.forEach((t, ti) => {
+        if (!isPaused(ti)) answers.push(st[ti]);
+      });
+      add(wt === "halftime" ? "Half" : wt === "final" ? "Final" : "Q5", ri + 1, answers);
+    }
+  }
+  return items;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Chart modal (team picker + canvas preview + share/download)
 // ---------------------------------------------------------------------------------------------
 const CHART_COLORS = [
-  "#56B4E9", "#E69F00", "#2ECC9A", "#F0E442", "#CC79A7",
-  "#FF6B5B", "#9AA8FF", "#B0B0B0", "#7FD1B9", "#F4A6C0",
+  "#56B4E9", "#E69F00", "#009E73", "#F0E442", "#CC79A7",
+  "#D55E00", "#F2F4F7", "#56B4E9", "#E69F00", "#009E73",
 ];
-const CHART_DASHES = [[], [], [], [], [], [], [], [], [7, 5], [7, 5]];
+// Seven distinct colors (Okabe-Ito, checked for color blindness); teams 8-10 repeat the first three as dashed lines.
+// Chart-only light mode (independent of the app theme). Each is picked to be 3:1+ on white (4.5:1+ where drawn as text, e.g. Catch the leaders).
+let chartLight = false;
+const CHART_LIGHT_SWAP = { "#F0E442": "#9A6700", "#F2F4F7": "#3A4048", "#56B4E9": "#0969DA", "#FF6B5B": "#D93B2B", "#E69F00": "#B36B00" };
+function cc(c) {
+  return chartLight && CHART_LIGHT_SWAP[c] ? CHART_LIGHT_SWAP[c] : c;
+}
+let chartSheetOpen = false; // the Options bottom sheet (teams, as-of, theme, Craft Partner)
+function chartSheet(on) {
+  chartSheetOpen = !!on;
+  renderChartModal();
+  document.getElementById(on ? "chartSheet" : "chartOptionsBtn")?.querySelector?.("button,select")?.focus?.({ preventScroll: true });
+}
+// One row under the chart: what is currently set, each a button that opens the Options sheet.
+function chartSummaryRow(diff) {
+  const pick = chartKind === "catchup" ? catchupPick() : null;
+  const bits = [
+    diff ? "R4 Q4: " + (diffCraftQ ? "Craft" : "trivia") : "Teams: " + chartTeamsLabel(),
+    chartKind === "catchup" ? "As of: " + (pick ? pick.label : "now") : "",
+    "Theme: " + (chartLight ? "light" : "dark"),
+  ].filter(Boolean);
+  return `<div class="ht-summary" id="chartOptionsBtn"><span class="ht-sumtext">${esc(bits.join("  ·  "))}</span>` +
+    `<button type="button" class="btn btn-accent" aria-expanded="${chartSheetOpen}" onclick="chartSheet(true)">Options</button></div>`;
+}
+function chartSetLight(on) {
+  chartLight = !!on;
+  renderChartModal();
+}
+function chartLightControl() {
+  return chartToggle("chartLightSw", "Light mode", chartLight, "chartSetLight");
+}
+const CHART_DASHES = [[], [], [], [], [], [], [], [7, 5], [7, 5], [7, 5]];
+const CHART_KINDS = {
+  progress: { tab: "Score progression", title: "Score progression", file: "score-progression" },
+  rounds: { tab: "Points by round", title: "Points by round", file: "points-by-round" },
+  gap: { tab: "Gap to leader", title: "Gap to leader", file: "gap-to-leader" },
+  catchup: { tab: "Catch the leaders", title: "Can they catch the leaders?", file: "catch-the-leaders" },
+  rank: { tab: "Rank by round", title: "Rank by round", file: "rank-by-round" },
+  difficulty: { tab: "Question difficulty", title: "Question difficulty", file: "question-difficulty" },
+};
+let chartKind = "progress";
+let chartTabPop = null; // tab just tapped, so only it plays the pop animation
+function chartSetKind(k) {
+  if (!CHART_KINDS[k]) return;
+  chartKind = k;
+  chartTabPop = k;
+  renderChartModal();
+  chartTabPop = null;
+}
+// The label/point series for the team charts of the current kind.
+function chartSeriesData() {
+  return chartKind === "rounds"
+    ? roundPointsData()
+    : chartKind === "rank"
+      ? rankData()
+      : chartKind === "gap"
+        ? gapData()
+        : progressionData();
+}
 let chartSelection = null; // Set of team indices; null = pick the default on first open
 
 function chartDefaultSelection() {
   const top = ranked().map((r) => r.index);
-  return new Set(top.slice(0, top.length <= 8 ? top.length : 5));
+  return new Set(top.slice(0, 7));
 }
 
 function openProgressChart() {
@@ -427,15 +880,35 @@ function chartPickPreset(kind) {
       ? new Set(order)
       : kind === "none"
         ? new Set()
-        : new Set(order.slice(0, kind === "top3" ? 3 : 5));
+        : new Set(order.slice(0, { top3: 3, top5: 5, top7: 7, top10: 10 }[kind] || 5));
   renderChartModal();
+}
+
+// A preset button is highlighted while the chart's team selection is exactly what it would pick.
+function chartPresetActive(kind) {
+  const order = ranked().map((r) => r.index);
+  const want = kind === "all" ? order : kind === "none" ? [] : order.slice(0, { top3: 3, top5: 5, top7: 7, top10: 10 }[kind]);
+  return want.length === chartSelection.size && want.every((i) => chartSelection.has(i));
+}
+function chartPresetBtn(kind, label) {
+  const on = chartPresetActive(kind);
+  return `<button type="button" class="btn${on ? " btn-accent" : ""}" aria-pressed="${on}" onclick="chartPickPreset('${kind}')">${label}</button>`;
 }
 
 function renderChartModal(keepFocus) {
   const o = document.getElementById("chartOverlay");
   if (!o) return;
   const prevFocus = keepFocus && document.activeElement?.id;
-  const { labels, series } = progressionData();
+  // Re-rendering rebuilds the modal, which would snap both scrollers back to the top.
+  const prevChipScroll = o.querySelector(".ht-chips")?.scrollTop || 0;
+  const prevModalScroll = o.querySelector(".ht-modal")?.scrollTop || 0;
+  const prevOverlayScroll = o.scrollTop;
+  // Already open: this is a re-render (chart type, team picks), so skip the opening pop-in.
+  const reopen = o.classList.contains("show") && o.firstElementChild ? " no-pop" : "";
+  const { labels, series } = chartSeriesData();
+  const kind = CHART_KINDS[chartKind];
+  const diff = chartKind === "difficulty";
+  const hasData = diff ? difficultyData().length > 0 : labels.length > 0 || (chartKind === "catchup" && gameState.teams.length > 0);
   const order = ranked().map((r) => r.index);
   const chips = order
     .map((ti) => {
@@ -449,22 +922,32 @@ function renderChartModal(keepFocus) {
     })
     .join("");
   o.innerHTML =
-    `<div class="audit-modal ht-modal ht-modal-wide" role="dialog" aria-modal="true" aria-label="Score progression">` +
-    `<div class="ht-head"><h2>Score progression</h2><button type="button" class="btn" onclick="closeProgressChart()">Close</button></div>` +
-    (labels.length
+    `<div class="audit-modal ht-modal ht-modal-wide${reopen}${chartSheetOpen ? " sheet-open" : ""}" role="dialog" aria-modal="true" aria-label="${kind.title}">` +
+    `<div class="ht-head"><h2>${kind.title}</h2><button type="button" class="btn" onclick="closeProgressChart()">Close</button></div>` +
+    `<div class="ht-tabs"><label class="ht-sub" for="chartKindSel">Chart</label><select id="chartKindSel" class="ht-kind" onchange="chartSetKind(this.value)">` +
+    Object.keys(CHART_KINDS)
+      .map((k) => `<option value="${k}"${k === chartKind ? " selected" : ""}>${CHART_KINDS[k].tab}</option>`)
+      .join("") +
+    `</select></div>` +
+    (hasData
       ? `<canvas id="chartCanvas" class="ht-canvas" width="1200" height="675" role="img" aria-label="${esc(chartAltText(series, labels))}"></canvas>`
-      : `<p class="fr-note">Score a round to see how the teams are progressing.</p>`) +
-    `<div class="ht-presets"><span class="ht-sub">Teams</span>` +
-    `<button type="button" class="btn" onclick="chartPickPreset('top3')">Top 3</button>` +
-    `<button type="button" class="btn" onclick="chartPickPreset('top5')">Top 5</button>` +
-    `<button type="button" class="btn" onclick="chartPickPreset('all')">All</button>` +
-    `<button type="button" class="btn" onclick="chartPickPreset('none')">None</button></div>` +
-    `<div class="ht-chips">${chips}</div>` +
-    (labels.length
+      : `<p class="fr-note">${diff ? "Score a question to see how hard each one was." : "Score a round to see how the teams are doing."}</p>`) +
+    chartSummaryRow(diff) +
+    (hasData
       ? `<div class="ht-actions"><button type="button" class="btn btn-accent" onclick="downloadChartImage()">Download image</button>` +
         `<button type="button" class="btn" id="chartCopyBtn" onclick="copyChartImage()" hidden>Copy image</button>` +
         `<button type="button" class="btn" id="chartShareBtn" onclick="shareChartImage()" hidden>Share…</button></div>`
       : "") +
+    `</div>` +
+    `<div class="ht-sheet" id="chartSheet" role="dialog" aria-label="Chart options"${chartSheetOpen ? "" : " hidden"}>` +
+    `<div class="ht-head"><h2>Options</h2><button type="button" class="btn btn-accent" onclick="chartSheet(false)">Done</button></div>` +
+    (chartKind === "catchup" ? catchupControls() : "") +
+    (diff ? difficultyControls() : "") +
+    (diff ? "" : `<div class="ht-presets"><span class="ht-sub">Teams</span>` +
+    [["top3","Top 3"],["top5","Top 5"],["top7","Top 7"],["top10","Top 10"],["all","All"]].map(([k,t])=>chartPresetBtn(k,t)).join("") +
+    chartPresetBtn("none","None") + `</div>` +
+    `<div class="ht-chips">${chips}</div>`) +
+    chartLightControl() +
     `</div>`;
   const share = document.getElementById("chartShareBtn");
   if (share && navigator.canShare && typeof File === "function")
@@ -473,18 +956,52 @@ function renderChartModal(keepFocus) {
   if (copy && navigator.clipboard && typeof ClipboardItem === "function")
     copy.hidden = false;
   drawChartCanvas();
-  if (prevFocus) document.getElementById(prevFocus)?.focus();
+  const chipBox = o.querySelector(".ht-chips");
+  if (chipBox) chipBox.scrollTop = prevChipScroll;
+  const modalBox = o.querySelector(".ht-modal");
+  if (modalBox) modalBox.scrollTop = prevModalScroll;
+  o.scrollTop = prevOverlayScroll;
+  if (prevFocus) document.getElementById(prevFocus)?.focus({ preventScroll: true });
+}
+
+function catchupControls() {
+  const pick = catchupPick();
+  const by = pick ? catchupAt.by : "now";
+  const btn = (k, t) => `<button type="button" class="btn${by === k ? " btn-accent" : ""}" aria-pressed="${by === k}" onclick="catchupSetBy('${k}')">${t}</button>`;
+  const sel = pick
+    ? `<select id="catchupAtSel" aria-label="Point in the game" onchange="catchupSetKey(this.value)">` +
+      catchupChoices(by).map((c) => `<option value="${c.key}"${c.key === pick.key ? " selected" : ""}>${esc(c.label)}</option>`).join("") +
+      `</select>`
+    : "";
+  return `<div class="ht-presets"><span class="ht-sub">As of</span>${btn("now", "Now")}${btn("round", "By round")}${btn("question", "By question")}${sel}</div>`;
+}
+// "Top 3", "Top 10", "All teams" when the picked teams are the leaders; otherwise a count.
+function chartTeamsLabel() {
+  const order = ranked().map((r) => r.index);
+  const n = chartSelection ? chartSelection.size : 0;
+  if (n && n === order.length) return "all teams";
+  if (n && order.slice(0, n).every((ti) => chartSelection.has(ti))) return "top " + n;
+  return n + (n === 1 ? " team" : " teams");
+}
+function chartTitle() {
+  const pick = chartKind === "catchup" ? catchupPick() : null;
+  const quizId = (gameState.meta.quizId || "").trim();
+  return CHART_KINDS[chartKind].title + (pick ? " · " + pick.label.toLowerCase() : "") + (chartKind === "difficulty" ? "" : " · " + chartTeamsLabel()) + (quizId ? " · " + quizId : "");
 }
 
 function chartAltText(series, labels) {
+  if (chartKind === "difficulty")
+    return "Bar chart of the percent of teams that got each question right. " + difficultyData().map((d) => "Round " + d.round + " " + d.label + " " + d.pct + "%").join(", ");
+  if (chartKind === "catchup")
+    return chartTitle() + ". Table of whether each team can still catch first place or the top 3. " + catchupData().filter((r) => chartSelection.has(r.index)).map((r) => r.name + ": first " + r.first.text + ", top 3 " + r.third.text).join("; ");
   const picked = series.filter((s) => chartSelection.has(s.index));
   if (!picked.length || !labels.length) return "No teams selected";
   return (
-    "Line chart of running score after " +
+    (chartKind === "rounds" ? "Bar chart of points earned in " : chartKind === "rank" ? "Line chart of each team's place after " : chartKind === "gap" ? "Line chart of points behind the leader after " : "Line chart of running score after ") +
     labels.join(", ") +
     ". " +
     picked
-      .map((s) => s.name + " finishes at " + s.pts[s.pts.length - 1])
+      .map((s) => s.name + (chartKind === "rank" ? " ends in place " : chartKind === "gap" ? " ends " : chartKind === "rounds" ? " earned " : " finishes at ") + s.pts[s.pts.length - 1] + (chartKind === "gap" ? " behind" : ""))
       .join("; ")
   );
 }
@@ -503,30 +1020,36 @@ function niceTicks(min, max, want) {
 }
 
 // The one renderer for both the on-screen preview and the exported PNG. Always drawn on a fixed
-// dark card (not the app theme) so the image looks and reads the same wherever it is shared.
+// card (dark by default, light via the chart's own toggle; never the app theme) so the image looks and reads the same wherever it is shared.
 function drawChartCanvas(canvasArg) {
   const cv = canvasArg || document.getElementById("chartCanvas");
   const ctx = cv && cv.getContext && cv.getContext("2d");
   if (!ctx) return;
-  const { labels, series } = progressionData();
+  const kind = chartKind;
+  const { labels, series } = chartSeriesData();
   const order = ranked().map((r) => r.index);
   const picked = order.filter((ti) => chartSelection.has(ti));
   const W = cv.width,
     H = cv.height;
-  const BG = "#111418",
-    FG = "#F2F4F7",
-    MUTED = "#A9B0BB",
-    GRID = "#2A2F37";
+  const BG = chartLight ? "#FFFFFF" : "#111418",
+    FG = chartLight ? "#14181D" : "#F2F4F7",
+    MUTED = chartLight ? "#5A626D" : "#A9B0BB",
+    GRID = chartLight ? "#DDE1E6" : "#2A2F37";
   ctx.fillStyle = BG;
   ctx.fillRect(0, 0, W, H);
   ctx.textBaseline = "alphabetic";
   const font = (px, w) => `${w || 400} ${px}px Inter, system-ui, sans-serif`;
+  const g = { ctx, W, H, FG, MUTED, GRID, font };
 
   // Header
   ctx.fillStyle = FG;
   ctx.font = font(34, 700);
-  ctx.fillText("Score progression", 40, 56);
-  const sub = [gameState.meta.location, isoToPretty(gameState.meta.date)]
+  ctx.fillText(chartTitle(), 40, 56);
+  const sub = [
+    gameState.meta.location,
+    isoToPretty(gameState.meta.date),
+    gameState.teams.length && gameState.teams.length + (gameState.teams.length === 1 ? " team" : " teams"),
+  ]
     .filter(Boolean)
     .join("  ·  ");
   if (sub) {
@@ -534,6 +1057,21 @@ function drawChartCanvas(canvasArg) {
     ctx.font = font(20, 400);
     ctx.fillText(sub, 40, 86);
   }
+  const footer = (note) => {
+    ctx.textAlign = "left";
+    if (note) {
+      ctx.fillStyle = MUTED;
+      ctx.font = font(16, 400);
+      ctx.fillText(note, 40, H - 22);
+    }
+    ctx.textAlign = "right";
+    ctx.fillStyle = MUTED;
+    ctx.font = font(16, 400);
+    ctx.fillText("Scorekeeper · revolutionontap.com", W - 40, H - 22);
+    ctx.textAlign = "left";
+  };
+  if (kind === "difficulty") return footer(drawDifficultyPlot(g));
+  if (kind === "catchup") return footer(drawCatchupPlot(g, picked));
 
   // Plot area (left) and legend column (right)
   const legendW = 330;
@@ -545,8 +1083,10 @@ function drawChartCanvas(canvasArg) {
     ctx.fillStyle = MUTED;
     ctx.font = font(24, 400);
     ctx.fillText("Pick one or more teams below", px0, (py0 + py1) / 2);
-    return;
+    return footer();
   }
+  // Rank and gap read best with the leader at the top: 1st place / zero gap is the top edge.
+  const flip = kind === "rank" || kind === "gap";
   let max = 0,
     min = 0;
   picked.forEach((ti) =>
@@ -555,14 +1095,26 @@ function drawChartCanvas(canvasArg) {
       if (v < min) min = v;
     }),
   );
-  const ticks = niceTicks(min, max, 5);
+  let ticks;
+  if (kind === "rank") {
+    const n = Math.max(2, max);
+    const step = Math.ceil(n / 8);
+    ticks = [];
+    for (let v = 1; v <= n; v += step) ticks.push(v);
+    if (ticks[ticks.length - 1] !== n) ticks.push(n);
+  } else ticks = niceTicks(min, max, 5);
   const yMin = ticks[0],
     yMax = ticks[ticks.length - 1];
-  const X = (i) =>
-    labels.length === 1
-      ? (px0 + px1) / 2
-      : px0 + ((px1 - px0) * i) / (labels.length - 1);
-  const Y = (v) => py1 - ((py1 - py0) * (v - yMin)) / (yMax - yMin || 1);
+  const X =
+    kind === "rounds"
+      ? (i) => px0 + ((px1 - px0) * (i + 0.5)) / labels.length
+      : (i) =>
+          labels.length === 1
+            ? (px0 + px1) / 2
+            : px0 + ((px1 - px0) * i) / (labels.length - 1);
+  const Y = flip
+    ? (v) => py0 + ((py1 - py0) * (v - yMin)) / (yMax - yMin || 1)
+    : (v) => py1 - ((py1 - py0) * (v - yMin)) / (yMax - yMin || 1);
 
   ctx.font = font(18, 400);
   ctx.textAlign = "right";
@@ -583,29 +1135,60 @@ function drawChartCanvas(canvasArg) {
   });
   ctx.textAlign = "left";
 
-  // Lines. Colors follow the team's overall rank so the legend order and colors line up.
-  picked.forEach((ti) => {
-    const rank = order.indexOf(ti);
-    const col = CHART_COLORS[rank % CHART_COLORS.length];
-    const pts = series[ti].pts;
-    ctx.strokeStyle = col;
-    ctx.fillStyle = col;
-    ctx.lineWidth = 4;
-    ctx.lineJoin = "round";
-    ctx.setLineDash(CHART_DASHES[rank % CHART_DASHES.length]);
-    ctx.beginPath();
-    pts.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    pts.forEach((v, i) => {
-      ctx.beginPath();
-      ctx.arc(X(i), Y(v), 6, 0, Math.PI * 2);
-      ctx.fill();
+  if (kind === "rounds") {
+    // Grouped bars: one cluster per round, one bar per picked team in rank order.
+    const groupW = ((px1 - px0) / labels.length) * 0.8;
+    const bw = groupW / picked.length;
+    picked.forEach((ti, n) => {
+      const col = cc(CHART_COLORS[order.indexOf(ti) % CHART_COLORS.length]);
+      series[ti].pts.forEach((v, i) => {
+        const x = X(i) - groupW / 2 + n * bw;
+        const top = Y(v),
+          base = Y(0);
+        ctx.fillStyle = col;
+        ctx.fillRect(x + 1, Math.min(top, base), Math.max(1, bw - 2), Math.abs(base - top));
+        if (bw >= 26) {
+          ctx.fillStyle = FG;
+          ctx.font = font(14, 700);
+          ctx.textAlign = "center";
+          ctx.fillText(String(v), x + bw / 2, Math.min(top, base) - 6);
+        }
+      });
     });
-  });
+    ctx.textAlign = "left";
+  } else {
+    // Lines. Colors follow the team's overall rank so the legend order and colors line up.
+    picked.forEach((ti) => {
+      const rank = order.indexOf(ti);
+      const col = cc(CHART_COLORS[rank % CHART_COLORS.length]);
+      const pts = series[ti].pts;
+      ctx.strokeStyle = col;
+      ctx.fillStyle = col;
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.setLineDash(CHART_DASHES[rank % CHART_DASHES.length]);
+      ctx.beginPath();
+      pts.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      pts.forEach((v, i) => {
+        ctx.beginPath();
+        ctx.arc(X(i), Y(v), 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+  }
 
-  // Legend: ranked best-first, with the final score. Row height shrinks to fit many teams, and
+  // Legend: ranked best-first, with the final figure. Row height shrinks to fit many teams, and
   // anything that still will not fit is summarized rather than clipped.
+  const legendVal = (pts) =>
+    kind === "rank"
+      ? "#" + pts[pts.length - 1]
+      : kind === "gap"
+        ? pts[pts.length - 1] === 0
+          ? "Lead"
+          : "-" + pts[pts.length - 1]
+        : String(kind === "rounds" ? pts.reduce((t, v) => t + v, 0) : pts[pts.length - 1]);
   const lx = W - legendW - 10;
   const avail = H - 120 - 40;
   const rowH = Math.min(34, avail / Math.max(1, picked.length));
@@ -615,7 +1198,7 @@ function drawChartCanvas(canvasArg) {
   shown.forEach((ti, n) => {
     const y = 140 + n * Math.max(rowH, 18);
     const rank = order.indexOf(ti);
-    ctx.fillStyle = CHART_COLORS[rank % CHART_COLORS.length];
+    ctx.fillStyle = cc(CHART_COLORS[rank % CHART_COLORS.length]);
     ctx.fillRect(lx, y - fs * 0.7, 14, 14);
     ctx.fillStyle = FG;
     ctx.font = font(fs, 400);
@@ -628,8 +1211,7 @@ function drawChartCanvas(canvasArg) {
     ctx.fillText(nm, lx + 24, y + 4);
     ctx.textAlign = "right";
     ctx.font = font(fs, 700);
-    const pts = series[ti].pts;
-    ctx.fillText(String(pts[pts.length - 1]), lx + legendW - 14, y + 4);
+    ctx.fillText(legendVal(series[ti].pts), lx + legendW - 14, y + 4);
   });
   if (shown.length < picked.length) {
     ctx.textAlign = "left";
@@ -641,16 +1223,163 @@ function drawChartCanvas(canvasArg) {
       140 + shown.length * Math.max(rowH, 18) + 4,
     );
   }
-  ctx.textAlign = "right";
-  ctx.fillStyle = MUTED;
-  ctx.font = font(16, 400);
-  ctx.fillText("Scorekeeper · revolutionontap.com", W - 40, H - 22);
-  ctx.textAlign = "left";
+  footer(
+    kind === "rounds"
+      ? "Points earned in each round, wager included. Bonus Item, NJCB and adjustments are not counted."
+      : kind === "gap"
+        ? "Points behind whoever led after each round. Lead = in first."
+        : "",
+  );
 }
 
+// Question difficulty: a bar per scored question showing the percent of teams that got it right.
+// The hardest and easiest are marked in words too, not just color. Returns the footer note.
+function drawDifficultyPlot(g) {
+  const { ctx, W, H, FG, MUTED, GRID, font } = g;
+  const items = difficultyData();
+  const px0 = 80,
+    px1 = W - 40,
+    py0 = 130,
+    py1 = H - 90;
+  if (!items.length) {
+    ctx.fillStyle = MUTED;
+    ctx.font = font(24, 400);
+    ctx.fillText("Score a question to see how hard each one was", px0, (py0 + py1) / 2);
+    return "";
+  }
+  const Y = (v) => py1 - ((py1 - py0) * v) / 100;
+  ctx.font = font(18, 400);
+  ctx.textAlign = "right";
+  [0, 20, 40, 60, 80, 100].forEach((v) => {
+    ctx.strokeStyle = GRID;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px0, Y(v));
+    ctx.lineTo(px1, Y(v));
+    ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.fillText(v + "%", px0 - 12, Y(v) + 6);
+  });
+  const pcts = items.map((d) => d.pct);
+  const lo = Math.min(...pcts),
+    hi = Math.max(...pcts);
+  const slot = (px1 - px0) / items.length;
+  const bw = Math.min(70, slot * 0.7);
+  // Only say "Easiest" in words when exactly one question is the easiest; ties keep the color + percent.
+  const easyCount = items.filter((d) => d.pct === hi).length;
+  const EASY = cc("#F0E442"); // yellow: far lighter than the red/blue bars, so it holds up for color blindness
+  let lastRound = 0;
+  items.forEach((d, i) => {
+    const cx = px0 + slot * (i + 0.5);
+    const hard = lo !== hi && d.pct === lo,
+      easy = lo !== hi && d.pct === hi;
+    ctx.fillStyle = hard ? cc("#FF6B5B") : easy ? EASY : cc("#56B4E9");
+    const word = hard || (easy && easyCount === 1);
+    ctx.fillRect(cx - bw / 2, Y(d.pct), bw, Y(0) - Y(d.pct));
+    ctx.textAlign = "center";
+    ctx.fillStyle = FG;
+    ctx.font = font(slot >= 48 ? 18 : 14, 700);
+    ctx.fillText(d.pct + "%", cx, Y(d.pct) - (word ? 28 : 8));
+    if (word) {
+      ctx.font = font(slot >= 48 ? 14 : 11, 700);
+      ctx.fillStyle = hard ? cc("#FF6B5B") : EASY;
+      ctx.fillText(hard ? "Hardest" : "Easiest", cx, Y(d.pct) - 10);
+    }
+    ctx.fillStyle = MUTED;
+    ctx.font = font(slot >= 48 ? 16 : 12, 400);
+    ctx.fillText(d.label, cx, py1 + 26);
+    if (d.round !== lastRound) {
+      ctx.font = font(slot >= 48 ? 16 : 12, 700);
+      ctx.fillText("R" + d.round, cx, py1 + 50);
+      lastRound = d.round;
+    }
+  });
+  ctx.textAlign = "left";
+  const name = (d) => "R" + d.round + " " + d.label + " (" + d.pct + "%)";
+  const hardest = items.find((d) => d.pct === lo),
+    easiest = items.find((d) => d.pct === hi);
+  const easyNote = easyCount === 1 ? name(easiest) : easyCount + " questions tied (" + hi + "%)";
+  return (lo === hi ? "Every scored question was answered right by " + lo + "% of teams." : "Hardest: " + name(hardest) + "  ·  Easiest: " + easyNote);
+}
+
+// Catch the leaders: for each picked team, the most points it could still add, and what it would
+// take to reach 1st and the top 3. Returns the footer note.
+function drawCatchupPlot(g, picked) {
+  const { ctx, W, H, FG, MUTED, GRID, font } = g;
+  const rows = catchupData();
+  const byTeam = new Map(rows.map((r) => [r.index, r]));
+  const list = picked.map((ti) => byTeam.get(ti)).filter(Boolean);
+  const top = 130;
+  if (!list.length) {
+    ctx.fillStyle = MUTED;
+    ctx.font = font(24, 400);
+    ctx.fillText("Pick one or more teams below", 40, 200);
+    return "";
+  }
+  const cols = { name: 40, total: 470, left: 610, first: 660, third: 930 };
+  ctx.fillStyle = MUTED;
+  ctx.font = font(17, 700);
+  ctx.textAlign = "right";
+  ctx.fillText(catchupPick() ? "Then" : "Now", cols.total, top);
+  ctx.fillText("Can still add", cols.left, top);
+  ctx.textAlign = "left";
+  ctx.fillText("Catch 1st", cols.first, top);
+  ctx.fillText("Catch top 3", cols.third, top);
+  ctx.fillText("Team", cols.name, top);
+  ctx.strokeStyle = GRID;
+  ctx.beginPath();
+  ctx.moveTo(40, top + 12);
+  ctx.lineTo(W - 40, top + 12);
+  ctx.stroke();
+  const avail = H - 70 - (top + 34);
+  const rowH = Math.min(38, avail / Math.max(1, list.length));
+  const fs = Math.max(12, Math.min(20, Math.floor(rowH * 0.58)));
+  const fit = Math.max(1, Math.floor(avail / Math.max(rowH, 18)));
+  const shown = list.length > fit ? list.slice(0, fit - 1) : list;
+  const col = { in: cc("#56B4E9"), alive: cc("#F0E442"), out: cc("#FF6B5B") };
+  shown.forEach((r, n) => {
+    const y = top + 40 + n * Math.max(rowH, 18);
+    ctx.font = font(fs, 400);
+    ctx.fillStyle = FG;
+    let nm = r.name;
+    while (nm.length > 1 && ctx.measureText(nm).width > cols.total - cols.name - 90) nm = nm.slice(0, -1);
+    if (nm !== r.name) nm = nm.trimEnd() + "…";
+    ctx.textAlign = "left";
+    ctx.fillText(nm, cols.name, y);
+    ctx.textAlign = "right";
+    ctx.font = font(fs, 700);
+    ctx.fillText(String(r.total), cols.total, y);
+    ctx.fillStyle = MUTED;
+    ctx.fillText(String(r.left), cols.left, y);
+    ctx.textAlign = "left";
+    [[r.first, cols.first], [r.third, cols.third]].forEach(([c, x]) => {
+      ctx.fillStyle = col[c.state];
+      ctx.fillText(c.text, x, y);
+    });
+  });
+  if (shown.length < list.length) {
+    ctx.fillStyle = MUTED;
+    ctx.font = font(fs, 400);
+    ctx.fillText("+" + (list.length - shown.length) + " more", cols.name, top + 40 + shown.length * Math.max(rowH, 18));
+  }
+  ctx.textAlign = "left";
+  return "Chance = share of 2,000 simulated finishes, using each team's hit rate so far. Needs = points to draw level. Clinched and Out are certain.";
+}
+
+// File name: date, location, quiz ID, then the chart, e.g. 2024-02-29_the-fawkes-and-firkin_XYZ-000_score-progression.png
+// (date first so downloads sort in game order; any part that is blank is left out).
 function chartImageName() {
-  const d = gameState.meta.date || localISODate();
-  return "score-progression-" + d + ".png";
+  const slug = (t) =>
+    String(t || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/&/g, " and ")
+      .replace(/[^A-Za-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40);
+  const m = gameState.meta;
+  const parts = [m.date || localISODate(), slug(m.location).toLowerCase(), slug(m.quizId), CHART_KINDS[chartKind].file];
+  return parts.filter(Boolean).join("_") + ".png";
 }
 // Draws a fresh full-size canvas (never the on-screen element, which CSS may scale) and hands
 // back the PNG blob.
@@ -675,6 +1404,19 @@ async function copyChartImage() {
   try {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
     announce("Chart image copied");
+    const btn = document.getElementById("chartCopyBtn");
+    if (btn) {
+      btn.style.width = btn.offsetWidth + "px"; // hold the width so the row doesn't shift
+      btn.innerHTML = ICON_DONE + " Copied";
+      btn.classList.remove("ht-copied");
+      void btn.offsetWidth; // restart the animation on a second copy
+      btn.classList.add("ht-copied");
+      setTimeout(() => {
+        btn.textContent = "Copy image";
+        btn.style.width = "";
+        btn.classList.remove("ht-copied");
+      }, 1600);
+    }
   } catch (e) {
     appAlert("Could not copy the image — use Download image instead.");
   }
@@ -685,7 +1427,7 @@ async function shareChartImage() {
   const file = new File([b], chartImageName(), { type: "image/png" });
   try {
     if (navigator.canShare({ files: [file] }))
-      await navigator.share({ files: [file], title: "Score progression" });
+      await navigator.share({ files: [file], title: CHART_KINDS[chartKind].title });
     else dl(b, chartImageName());
   } catch (e) {
     /* share sheet dismissed */
@@ -857,6 +1599,8 @@ function devBuildFixture(mode, key) {
     mode,
     themeName: mode === "theme" ? "Dev Theme Night" : "",
     excludeTopN: 2,
+    // Two or three prizes, varying by mode, so Final Results and the Craft Prize list have some to show.
+    prizes: { regular: ["$25 gift card", "$15 gift card", "$10 gift card"], theme: ["$30 gift card", "Swag bag"], tune: ["$25 gift card", "Round of drinks", "$10 gift card"], rivals: ["$40 gift card", "$20 gift card"] }[mode],
   };
   s.gameStarted = key !== "pregame";
   // tied pairs (0&1, 2&3, ...) share every result; seed is what results are derived from.

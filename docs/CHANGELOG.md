@@ -17,6 +17,359 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.104 - 2026-12-06
+
+- **Craft Partner is the default.** On Question difficulty, Round 4 Q4 starts out labeled "Craft"; switch it off if that question was real trivia.
+- **Chart file names** are now date, location, quiz ID, then chart, e.g. `2024-02-29_the-fawkes-and-firkin_XYZ-000_score-progression.png`. Blank parts are left out.
+- **Number of teams** is in the chart subtitle (location · date · 11 teams), replacing the team count that was in the Question difficulty note.
+
+## v23.103 - 2026-12-06
+
+- **Chart options are switches.** Light mode and "R4 Q4 was the Craft Partner question" are now on/off switches in the Options sheet. The line under the chart (Teams, As of, Theme) is plain text, with a single Options button.
+- **Light mode colors.** Blue is now #0969DA and the yellow is a deeper amber (#9A6700); both still pass WCAG AA on white.
+- **Copy image** shows the game's checkmark icon in "Copied".
+
+## v23.102 - 2026-12-06
+
+- **Chart window is easier to use on phones.** The six chart tabs are now one full-width "Chart" menu. Under the chart, a row of buttons shows what is set (Teams, As of, Theme, and R4 Q4 on Question difficulty). Tapping any of them, or Options, opens a bottom sheet with the team presets and picks, As of, Light mode and the Craft Partner toggle. Changes show on the chart live, and Done closes the sheet.
+- **Question difficulty shows the number of teams** scored, in the note under the chart.
+
+## v23.101 - 2026-12-06
+
+- **Difficulty chart: Craft Partner toggle.** A new "Was Craft Partner question" button labels Round 4 Q4 "Craft" on the chart, since that question is a freebie and would always look easiest. The bar stays in.
+- **Chart titles include the quiz ID.** The quiz ID (no "Quiz" label) moved from the subtitle line into the title of every chart image.
+- **Chart light mode.** A "Light mode" button in the chart window switches the chart image to a white card with darker colors for yellow and near-white. It is separate from the app theme.
+
+## v23.100 - 2026-12-05
+
+- **Line charts and Score race: colors for color blindness.** The team colors are now the Okabe-Ito set, which stays apart under red-green and blue-yellow color blindness. Charts show 7 solid colors, then teams 8-10 repeat the first three as dashed lines (the old palette had pairs that looked alike). Score race uses the same colors in dark and light.
+
+
+## v23.99 - 2026-12-05
+
+- **Catch the leaders: colors work for color blindness.** The "in" color is now blue instead of green, so in, alive and out (blue, yellow, red) no longer rely on telling red from green. The words (Clinched, Out, needs) were already there.
+
+## v23.98 - 2026-12-05
+
+- **Difficulty chart: "Easiest" only when there is one.** If several questions tie for easiest, they keep the highlight color and their percent but get no "Easiest" word. Easiest bars are now yellow (more distinct from red/blue for color blindness).
+
+## v23.97 - 2026-12-05
+
+- **Square ribbon corners on pinned Q5 in rounds 2 and 4.** The top-left and top-right corners of the round ribbon are no longer rounded.
+
+## v23.96 - 2026-12-05
+
+- **Pinned Q5 and badges are bigger on phones.** The pinned Q5 title, the status badges and the BONUS line now match the pinned Q1-Q4 size.
+
+## v23.95 - 2026-12-05
+
+- **Pinned Q1-Q4 are bigger on phones.** The question number stays at 1.2rem when its header pins, instead of shrinking to about 13px.
+
+## v23.94 - 2026-12-05
+
+- **FAQ screenshot updated.** The Unlock Next Question picture (dark and light) shows the new drop-down.
+
+## v23.93 - 2026-12-05
+
+- **Unlock Next Question is a drop-down.** Settings > Advanced > Scoring now lists 1 team, 2 teams, All but 1 and All but 3 instead of cycling a button.
+
+## v23.92 - 2026-12-05
+
+- **Chart team buttons light up.** Top 3, Top 5, Top 7, Top 10, All or None is highlighted whenever it matches the teams shown.
+
+## v23.91 - 2026-12-05
+
+- **The page no longer scrolls behind an open chart.** While the Question difficulty chart (or any chart, shortcuts or backups panel) is open, the app behind it stays put.
+
+## v23.90 - 2026-12-05
+
+- **Copy image turns green when copied.** The button turns green with "Copied ✓" and keeps its width, so the buttons beside it no longer move.
+
+## v23.89 - 2026-12-05
+
+- **The chart team list keeps its place.** Ticking or unticking a team no longer jumps the list back to the top.
+
+## v23.88 - 2026-12-05
+
+- **Chart titles say which teams are shown.** The title on the chart image ends with "top 3", "top 10", "all teams" or a team count. Copy image now pops and shows "Copied ✓" for a moment.
+
+## v23.87 - 2026-12-05
+
+- **Selected teams stand out on the charts.** Teams shown on the chart now have a bold name and an accent outline, and teams that are left out are dimmed.
+
+## v23.86 - 2026-12-05
+
+- **Chart buttons react when tapped.** The chart type tabs pop when tapped and the active one has a ring around it. Tab, preset and team buttons also shrink slightly while pressed (not with reduced motion on).
+
+## v23.85 - 2026-12-05
+
+- **Charts open with the top 7 teams.** The score charts now start with the top 7 teams selected instead of 5 (or everyone when there were 8 or fewer).
+
+## v23.84 - 2026-12-05
+
+- **Catch the leaders as of any point in the game.** A new "As of" row offers Now, By round and By question. Pick a point (for example "After round 2" or "After R3 Q4") and the table, chances and Clinched/Out calls are worked out from the game as it stood then; later scores, Bonus Item, NJCB and adjustments are left out, and the live game is never changed. The point is named in the title and image.
+- **Question difficulty includes bonus questions.** Each bonus gets a bar showing the share of its four parts answered right across all teams.
+
+## v23.83 - 2026-12-05
+
+- **No opening animation when switching chart types.** Changing the chart type, picking teams or using the Top 3/5/7/10 presets redrew the whole window, so its pop-in animation replayed each time. It now plays only when the window first opens (`.audit-modal.no-pop`).
+
+## v23.82 - 2026-12-05
+
+- **Chances in Catch the leaders.** Each cell now shows a percent chance of finishing 1st or in the top 3, plus the points needed to draw level, for example "35%, needs 12". A team already in position shows its chance of staying there ("Leading 82%"). The app plays out the rest of the game 2,000 times, using each team's hit rate so far pulled toward the field's rate, its unused wagers spread over its open questions at random and unpicked closing wagers at a random amount up to the cap. Revolution Rivals draws Q1-4 places from how the whole field has placed. Ties count in the team's favor. The same game always gives the same figures.
+- **Clinched and Out stay exact.** Clinched means no one can reach the team even with a perfect finish, and Out means it cannot get there even with a perfect finish while the others add nothing.
+- The result is cached until the game changes, so drawing and saving the chart does not rerun the simulation. Tests added in `tests/v23-81-charts.test.js`.
+
+## v23.81 - 2026-12-05
+
+- **Five new chart types.** The score progression window now has tabs for Points by round (grouped bars of what each team earned in each round, wager included), Rank by round (each team's place after every round, leader on top), Gap to leader (points behind whoever led, 0 at the top), Question difficulty (percent of teams that got each scored question right, hardest and easiest labeled) and Catch the leaders. They share the team picker, presets, dark card and image download, copy and share. The saved image is named for the chart.
+- **Catch the leaders.** For each picked team: its total, the most points it could still add (unscored Q1-4 at the biggest wager it has left, unscored bonus questions and wagers at their cap), and whether it can still reach 1st or the top 3. Each cell reads Leading, In top 3, "needs N (X%)" (points to catch up and their share of what is left) or Out. It is a best case for the team and a worst case for the others, so Out means mathematically out. It is not a probability.
+- New `tests/v23-81-charts.test.js` draws every chart type and checks the numbers.
+
+## v23.80 - 2026-12-05
+
+- **Smoother expand and collapse with many teams.** Sections and questions with more than 12 rows (about 12 teams and up) now open and close with a fade and wipe instead of sliding their height, which made the page re-layout every frame and stutter at 20+ teams. Smaller ones keep the height slide, and bodies over 100 rows still toggle instantly. When closing, the rows below move up once the wipe ends.
+
+## v23.79 - 2026-12-05
+
+- **Tools first in Advanced Settings.** The Tools group (Score progression, Keyboard shortcuts, Saved Team Names) now sits at the top of Advanced Settings, above Display.
+- **Quiz ID on the score progression chart.** The chart header, and the image you download, copy or share, now reads "Location · Date · Quiz ABC-012" when a Quiz ID is set.
+- **Square Q5 corners.** The Q5 bonus question block in rounds 1 and 3 has square top-left and top-right corners instead of rounded.
+- **More chart team presets.** The Teams presets are now Top 3, Top 5, Top 7, Top 10, All and None.
+
+## v23.78 - 2026-12-05
+
+- **Red-green Color Vision mode covers every red and green.** The Sheets, Crash drum, heart and PDF icon tints, the Prizes colors for 3rd and 5th place, the dark-theme +/- point numbers on answer rows and the Light-theme close and remove buttons were fixed red or green and did not change in Color Vision 1. They now switch to blue, orange or pink with the rest of that mode.
+- **Color-blindness tests.** New `tests/color-vision-red-green.test.js` and `tests/helpers/cvd.js` check, for Dark and Light and every game mode, that each default red or green token changes in Color Vision 1, that Color Vision 2 leaves red and green alone, and that a literal red or green color in a rule has a Color Vision 1 override. They also run a Machado 2009 protanopia, deuteranopia and tritanopia simulation to confirm pass and fail, and gold and cyan, stay clearly apart.
+- **Prizes header hint.** On wide screens "(Displays in Final Results)" sits right after the Prizes pill instead of at the far right edge.
+- **FAQ naming.** The FAQ calls the app Scorekeeper: AutoScore. FAQ v1.118.
+
+## v23.77 - 2026-12-05
+
+- **FAQ scoring answers regrouped.** "Why can't I score a question?", "A team left or never answers — how do I keep the lock from waiting on them?" and "Use the Sort button to find who still hasn't answered" moved into the Scoring Rounds section. The "Craft Prize Eligible List" entry is removed from Tips and Tricks. FAQ v1.117.
+
+## v23.76 - 2026-12-05
+
+- **Color contrast audit.** Checked every color added in v23.66 through v23.75 in headless Chromium across Dark and Light with each Color Vision mode, including protanopia, deuteranopia and tritanopia simulations. All of it meets WCAG 2.1 AA, so no colors changed. New `tests/v23-76.test.js` pins the Event Details pills, note and rule line, the +3/+5 point pills and the pinned round ribbon in all six combinations.
+
+## v23.75 - 2026-12-05
+
+- **Square pinned round ribbon.** The pinned question header and its round ribbon no longer have rounded top-left and top-right corners.
+
+## v23.74 - 2026-12-05
+
+- **Colored Event Details section headers.** The Craft Partner, Game Extras and Prizes pills now have a blue fill with white text in Dark and dark navy text on pale blue in Light (8.5:1 and 10.5:1, past the WCAG AA 4.5:1 minimum). Blue reads clearly in both Color Vision modes. FAQ v1.116 with retaken screenshots.
+
+## v23.73 - 2026-12-05
+
+- **Narrower Team Report.** The report is no longer as wide, so the points sit closer to correct / incorrect instead of far across the right edge.
+
+## v23.72 - 2026-12-05
+
+- **"Typo? Unlock to fix it" on its own line** in Event Details' lock note.
+
+## v23.71 - 2026-12-05
+
+- **Removed the "Required" header** from Event Details; the main fields sit right under the card title, and Craft Partner, Game Extras and Prizes keep their pills.
+- **FAQ covers saved team names.** New FAQ entry on exporting and importing team names as a .txt file, with a screenshot of the Saved team names dialog (FAQ v1.115). Settings screenshots retaken for the new version. What's new in Settings now lists v23.70, v23.63 and v23.59.
+
+## v23.70 - 2026-12-05
+
+- **Export and import team names.** The Saved team names dialog has two new buttons. **Export names** adds the current game's team names that aren't saved yet to the saved list, then downloads the whole list as "Scorekeeper Team Names.txt", one name per line. **Import names** reads a .txt file (one name per line) and adds the names to the saved list, skipping repeats and "Team N" placeholders.
+
+## v23.69 - 2026-12-05
+
+- **Event Details section headers are pills.** Required, Craft Partner, Game Extras and Prizes each sit in a small pill with a thin line running to the card edge; "(Displays in Final Results)" moved to the right end of the Prizes line. "(but helpful)" removed.
+- Screenshots retaken (FAQ v1.114).
+
+## v23.68 - 2026-12-05
+
+- **Event Details is one card again.** The separate "Event Details: Optional" card is gone. The card is titled "Event Details - <mode>" and has small headings inside: Required, Craft Partner, Game Extras and Prizes.
+- **Lock note lists the locked fields.** It now reads "Once scoring starts, these lock so they can't drift mid-game: Date, Quiz ID, Host Name, Location, Partner Name and Partner Town", and sits at the bottom of the card.
+- **CB +3 and Bonus +5 pills.** The plus value now sits vertically centered in its pill instead of too low.
+- **Tutorial and FAQ updated.** Tour text and FAQ describe one card; Event Details, tutorial spotlight, Settings panel and theme screenshots retaken (FAQ v1.113).
+
+## v23.67 - 2026-12-05
+
+- **"(Required)" under Event Details.** A small line under the card title, matching "(but helpful)" under Event Details: Optional.
+- **Prizes tidy-up.** "(Displays in Final Results)" now sits under the Prizes heading instead of beside Add prize, and the "(optional)" tag is gone from each prize label.
+- **Tutorial and FAQ updated.** Tour text for Event Details and prizes describes the two cards, and the FAQ field list uses Partner Name. Event Details, tour, Settings and theme screenshots retaken (FAQ v1.112).
+
+## v23.66 - 2026-12-05
+
+- **Partner Name label.** The field under the Craft Partner heading is now labelled "Partner Name" instead of repeating "Craft Partner".
+
+## v23.65 - 2026-12-05
+
+- **"(but helpful)" under Event Details: Optional.** A small line under the card title.
+
+## v23.64 - 2026-12-05
+
+- **Optional card renamed "Event Details: Optional".** The header of the collapsible card below Event Details now says so, making clear it belongs with Event Details.
+
+## v23.63 - 2026-12-05
+
+- **Smaller Done and Beer Round badges.** The status badge on every question (Q1-5) is smaller at rest and a touch smaller again when pinned, at every width. Beer Round matches Done. Titles keep their size.
+
+## v23.62 - 2026-12-05
+
+- **Event Details split in two.** Event Details now holds only Date, Quiz ID, Host Name and Location (plus Theme Name in Theme Night). A new **Optional** card below it holds Craft Partner and Partner Town, Game Extras (Bonus Item, Restaurant Staff) and Prizes, under small headings. It starts expanded, and when collapsed its header shows what is filled in (e.g. "Craft partner, 2 prizes"). Locking after scoring starts is unchanged.
+
+## v23.61 - 2026-12-05
+
+- **Craft Prize Drawing on phones:** each excluded team's prize now sits under its name instead of beside it.
+
+## v23.60 - 2026-12-05
+
+- **Bigger question titles.** Q5's title and Done badge are larger at rest, using the space before the round ribbon appears, and shrink once pinned. Q1-4 titles now match the height of their Done badge.
+
+## v23.59 - 2026-12-05
+
+- **Pinned header flash fixed.** The question header's side borders, margins and radii no longer transition when it pins, which flashed white vertical lines at both edges.
+- **Shuffle no longer moves the page.** A redraw carries `is-stuck` over to the new headers, so a pinned header keeps its size and nothing below it shifts.
+- **Pre-wager score column centered.** The number sits centered under the Score label in the before-halftime and before-final tables at every width.
+- **Beer round banner** no longer replays its pop-in animation on every redraw.
+
+## v23.58 - 2026-12-05
+
+- **FAQ screenshots retaken** from the example game (dark and light where the FAQ has both): Teams list, Beer Round, Crowd-Wisdom percentage, Unlock Next Question, Locked question and toast, Timer stepper buttons, Scores sheet menu and replace prompt, Mobile bottom dock, Game Confirmation, Clear Scoresheet prompt, Craft Prize drumroll, Manual drumroll control, Sound test buttons, Settings panel, Row Density (3), Row Zebra (3), Save/Load toolbar, Resume banner and the Light/Dark theme pair. Not retaken: the PDF export and the Game Confirmation form, which are not the app.
+
+## v23.57 - 2026-12-05
+
+- **Advanced Settings descriptions.** Every row has a one-line explanation under its name (`.settings-row-text` / `.settings-desc`). The Craft Prize Eligible List row is hidden for now (still in the markup, `hidden`), since the drawing already shows who is eligible.
+- **Saved Team Names** has an A-Z button that sorts the list; off shows newest first as before.
+- **Pinned question header stripe.** The header now carries its own left border in the block's stripe color, with corner patches in the card color, so the green stripe curves around the rounded top-left corner instead of staying square.
+- **Max-teams speed.** Question blocks use `contain:layout style` (a 100-team toggle measured about 3x faster at 6x CPU slowdown), and a body with more than 40 rows toggles instantly instead of animating its height.
+- **Safari stability.** No heap, DOM or listener growth turned up in 450 full redraws, 100 toggles and 60 Team Report opens (headless Chromium, so this is not proof about Safari). The one real defect found: `syncWakeLock()` runs on every render and started a new `wakeLock.request()` while the first was still pending, leaving extra unreleased sentinels. It now ignores calls while a request is pending.
+- **Craft Prize buttons.** Choose Craft Prize Winner and Start Drumroll stay wide bars (icon beside a two-line label) on a vertical tablet instead of squares.
+- **A-Z icon** on the Teams header is larger on a vertical tablet (2.2em, was 1.4em).
+- **No "bar tab" prizes.** The example games and dev fixtures use gift cards, swag and drinks.
+- **Screenshots** retaken from the example game: Advanced Settings, Craft Prize (choose and pre-draw), Sort buttons, Halftime wager and Round scoring, dark and light.
+
+## v23.56 - 2026-12-05
+
+- **Example games carry prizes.** Regular and Name That Tune examples have three prizes, Theme Night and Revolution Rivals have two (a mix of gift cards, bar tabs, swag and drinks). The Dev Tools fixtures set the same per mode.
+
+## v23.55 - 2026-12-05
+
+- **Pinned question header** rounds its top corners like the Q5 ribbon and reaches over the block's side borders (the block clips with `overflow:clip` and a 6px margin while pinned), so no vertical line runs up beside the ribbon. A thin sliver of the left stripe still shows outside the curve at the very corner.
+- **Prize placeholders** in Event Details read "$25 gift card", "$15 gift card" and "$10 gift card" for 1st-3rd.
+- **FAQ v1.109 and tour text:** prize pills and colors, Team Report date and prize, round ribbon colors, centered scores before a wager, CB Prize pill on its own line; the prize tour step and Team Report step mention the new details. Retook the Event Details, Final Results, Craft Prize winner, Team Report, Scores sidebar, Before-wager scores and Question timer screenshots (dark and light). The tutorial spotlight, Craft Prize pre-draw and other screenshots are unchanged.
+
+## v23.54 - 2026-12-05
+
+- **Narrower Event Details fields** on tablet and desktop: Bonus Item, Restaurant Staff and the prize fields cap at 21rem (was 28rem, and Restaurant Staff was full width).
+
+## v23.53 - 2026-12-05
+
+- **CB Prize pill in the score sidebar** sits on its own line under the team name instead of beside it, where it was cut off on a tablet in portrait.
+
+## v23.52 - 2026-12-05
+
+- **Craft Prize winner line** ("Team won!") uses the beer icon instead of the trophy.
+
+## v23.51 - 2026-12-05
+
+- **Bigger timer digits** on tablet and desktop: 1.85rem (was 1.5rem) with less vertical padding, so the timer box stays about 42px tall.
+
+## v23.50 - 2026-12-05
+
+- **Prize gift colors everywhere.** The place-based gift box colors from Event Details (gold, blue, green, purple, coral, repeating) now also show on prize pills in Final Results, the Team Report and the Craft Prize draw's excluded list. The pill fill is the same surface the colors were checked on (4.8:1 or better). CB Prize keeps the beer icon.
+
+## v23.49 - 2026-12-05
+
+- **Round ribbon colors.** The "ROUND N" ribbon (and the pinned header's underline) takes its round's hue: cyan, magenta, gold, purple for rounds 1-4, with the cb2 palette's green and blue for rounds 1 and 3. Every label pair is at least 4.5:1 and every ribbon at least 3:1 against the header fill in dark and light themes, with and without cb2 (cb1 keeps the default hues).
+- **Team Report** header shows the game date and, under the rank line, any prize the team won (including CB Prize). The Paused pill was already there.
+- **Scores before a wager** on tablet and desktop: the table is only as wide as the longest name plus its score, centered, so the score no longer sits far from the name.
+- **Question timer** refill after running out is quicker: .5s at most, down from 1s.
+
+## v23.48 - 2026-12-05
+
+- **One number font.** Every digit now draws in Space Grotesk (a digits-only `@font-face` placed first in the Inter stack), and the timer and Final Results Guess/Diff columns no longer use the system monospace.
+- **Prize gift colors.** Event Details gift boxes cycle gold, blue, green, purple and coral for places 1-5, then repeat; all clear 4.5:1 on every surface in both themes (light gold `#7d5900` is 4.8:1 at its lowest, on the hover surface).
+- **Tablet widths.** Bonus Item and prize entry fields cap at 28rem above 600px.
+- **Prize pills.** Prizes in Final Results sit in a bordered, filled pill so they stand out (text 17:1, icons 4.8:1 or better on the pill, border 5.7:1 or better on medal rows).
+- **CB Prize** in Final Results uses the beer icon; the Craft Prize draw's excluded list aligns rank, name and prize in columns.
+
+## v23.47 - 2026-12-05
+
+- **Prizes.** Event Details ends with optional 1st, 2nd and 3rd place prize fields (gift icon, "Displays in Final Results" hover tip and helper text, 40 characters each) and **Add prize** for 4th and up to 10 places; extra lines have a remove button. Stored per game in `meta.prizes` (clamped in `migrateState`, cleared by a new game). Final Results prints a place's prize under the team (the tiebreak winner holds the higher place, so it gets that prize), plus a **CB Prize** line for the Craft Prize winner. The Craft Prize "Excluded from the draw" list shows each team's prize. Not on the PDF. Settings > Import has a **Prizes** checkbox. New gift icon (`ICON_GIFT`, emoji twin 🎁). Tutorial has a new step after Host Name (41 steps).
+- **Q5 bonus header.** "Q5" and its badge are as big as Q1-4's with no taller header, and shrink when pinned. Q1-4 now shrink when pinned only on phones.
+- **Locked questions.** The locked Q5 badge and the round ribbon were recolored by the locked-title rule (`.q-locked .bonus-title span`), dropping them under 4.5:1; both are excluded now (measured at 4.64:1 or better in every theme, color-vision mode and game mode).
+- **Tablet Bonus chip.** The wide Teams row forced the full "Bonus" label next to its +5; the checks column is a little wider and the label becomes "BON" when it is narrower than 16rem.
+- **Final Results table** is centered on tablet and desktop.
+- **FAQ v1.108** adds the prizes answer and retakes the Event Details, Final Results, Craft Prize and tutorial screenshots.
+
+## v23.46 - 2026-12-05
+
+- **Narrower Final Results table on tablet and desktop.** `.final-table` is now `width:max-content; max-width:100%` above 600px, so the Team column is only as wide as the longest name and the score sits close to it. Phones keep the full-width table.
+
+## v23.45 - 2026-12-05
+
+- **Round ribbon on tablet and desktop.** The stuck-header check compared a header's window position to its sticky offset, which is measured from the scroll pane; on tablet and desktop `#mainContent` scrolls below the app header, so headers never counted as pinned and the ribbon never faded in. The check now adds the pane's offset.
+
+## v23.44 - 2026-12-05
+
+- **One-page Quick-Start guide.** Added `docs/AutoScore-Scorekeeper-Quick-Start.pdf` and `.md`, a one-page summary and tutorial for hosts and new employees (setup, scoring, wagers, the question lock, wrap-up and tips), dated and versioned v23.44.
+
+## v23.43 - 2026-12-05
+
+- **Locked-question message shows progress.** Tapping a locked question, Bonus or wager now says how many more teams need scoring and how far along it is ("R1-Q3 needs 3 more teams scored (2 of 5 done) before this question unlocks. Did a team leave? Pause them and they stop counting."). With only one team needed it keeps "has no responses yet". The padlock tooltip uses the same text.
+- **FAQ v1.107.** Shows the message with a screenshot (dark and light) and the tutorial spotlight screenshot is retaken (the tour is 40 steps).
+
+## v23.42 - 2026-12-05
+
+- **Unlock Next Question defaults to All but 3.** A new "All but 3" mode (every active team except three, never fewer than 1) is now the default; tapping the setting cycles 1 team, 2 teams, All but 1, All but 3. Paused teams don't count toward the total. Saved settings (a chosen mode, or the old two-teams flag) are unchanged.
+- **Tutorial explains the lock.** A new step points at the locked Q2 and explains that questions unlock in order and that teams who left or never answer must be paused so they stop counting. The pause step mentions the lock too.
+- **Locked badge fits tablet and desktop.** The padlock badge is slightly smaller so the longest text ("SCORE R1 BONUS FIRST") doesn't widen the header columns, and the pinned header's accent underline no longer makes the bar 1px taller.
+- **FAQ v1.106.** Updated Unlock Next Question and "Why can't I score a question?", added "A team left or never answers", and retook the screenshots (dark and light) that show question headers, the locked look and the setting.
+
+## v23.41 - 2026-12-04
+
+- **Round ribbon uses the mode color.** The "ROUND N" band on a pinned header was plain black or white. It is now filled with the game mode's accent (`--mode-accent`, so it follows theme, mode and color-vision palette) with a centered label, short rules either side, and an accent underline on the pinned header. New `--on-mode-accent` picks black or white label text per palette.
+- **Locked questions are obvious.** A locked Q1-Q4, Q5 bonus or special wager gets a dashed frame (an outline, so nothing shifts on unlock), diagonal hatching on header and body, grayscale answers, and a solid padlock badge ("Score Q3 first"). The existing toast on tap is unchanged.
+
+## v23.40 - 2026-12-04
+
+- **Q1 badge smaller and centered at rest.** v23.39's badge was too big and looked low because the 14px round-ribbon band was reserved but invisible. The question header now has equal padding above and below at rest, with a smaller Done / N left badge (1.2rem, was 1.45rem). On pin the ribbon band is added on top, the padding under it shrinks and the badge eases down to 1rem, so the row is centered under the ribbon and the bar keeps nearly the same height. Q5 bonus and special-wager headers are unchanged.
+
+## v23.39 - 2026-12-04
+
+- **Bigger Q1 badge, centered.** The Done / N left badge and the question label in a question header are larger at rest and ease down to the compact size when the header pins under the round ribbon. The row is centered in the space under the ribbon (equal padding above and below). Q5 bonus and special-wager headers are unchanged.
+
+## v23.38 - 2026-12-03
+
+- **Import team names from past games.** Settings > Advanced > Tools > Saved Team Names > Manage has a new "Import from past games" button that takes many saved-game .json files at once and adds their team names to the autofill list in one write. Only teams that were scored count (a question response, Bonus, halftime/final/wager entry; a Final guess or point adjustment alone does not), "Team N" placeholders and blanks are skipped, and a file's own `teamNameHistory` is merged too. Each name is dated by the game's `meta.date` (else `createdAt`; undated files rank oldest so they can't push out recent teams). Names already saved keep their spelling and take the newer date. A summary says how many names were added and how many files were skipped. The current game is never touched.
+
+## v23.37 - 2026-12-03
+
+- **No lock with one team.** When the game has only one active team (or none), Unlock Next Question is off in every mode: questions, Bonuses and the Round Q1 gate are all open. Before, a lone team still had to be scored on a question before the next one unlocked.
+
+## v23.36 - 2026-12-03
+
+- **Unlock Next Question: All but 1.** The lock on the next question, Bonus, and Round Q1 now has a third mode, "All but 1", and it is the new default. It waits until every active team but one is scored (paused teams don't count, floor of 1, capped at the active team count). The Advanced Settings toggle cycles 1 team, 2 teams, All but 1. A saved "2 teams" choice stays; a saved "1 team" (the old default) now reads as All but 1 until it is chosen again. Lock messages name the real number ("needs 3 teams scored first").
+
+## v23.35 - 2026-12-03
+
+- **Team name autofill.** Team name fields (Teams section and Team Report rename) suggest names from past games through a native datalist. Names are remembered in `trivRev6_teamNames` (newest first, capped at 200, case-insensitive dedupe, "Team N" placeholders skipped) only when the game is exported: Save backup, PDF or XLSX.
+- **Backup files carry the list.** Save backup adds a `teamNameHistory` array; loading a file or importing from one merges it into the device's list instead of replacing it.
+- **Saved Team Names manager.** Advanced Settings > Saved Team Names lists every remembered name with a Delete button and a Forget all (asks first).
+
+## v23.34 - 2026-12-02
+
+- **Round ribbon.** The "Round N" label on a pinned question header is now a bold 11px ribbon across the header's top edge, instead of 9px grey text floating above Q. It uses --text-primary on --bg-primary (inverted), so it clears 18:1 in Light and 21:1 in Dark with every color-vision palette and game mode. The header reserves 14px of top padding for it at all times, so pinning never changes its height.
+- **Craft Prize note contrast.** "No Craft Prize winner drawn yet." on the Finish checklist used --accent-gold, about 1.8:1 in Light mode. It now uses the AA text token --badge-gold-fg (5.86:1 or better in every theme and color-vision palette).
+
+## v23.33 - 2026-12-02
+
+- **Bonus lock badge.** The lock badge on Q1 of Rounds 2-4 now reads "SCORE R1 BONUS FIRST", naming the round whose Bonus it is waiting on (R2, R3 and so on).
+
+## v23.32 - 2026-12-02
+
+- **Q1 lock.** Q1 of Rounds 2-4 now waits for the previous round's Bonus (the Q5 Bonus Question or wager) to have a score, instead of its Q4. The badge reads "Score Bonus first".
+- **Round tag.** Each question header fades in a small "Round N" label above its Q label while it is pinned to the top, and fades out when it scrolls away. Name That Tune shows the song title too.
+- **Shuffle Team Order.** New button in Advanced Settings > Scoring randomizes the entry order of the teams, for hosts who import the same regulars every week. One tap, disabled once scoring starts.
+
 ## v23.31 - 2026-12-01
 
 - **PDF export totals.** The PDF left manual point adjustments out of every running total and the Standings score, and broke ties by entry order instead of closest score guess. It now matches the app. A new test file checks every score total, ranking and export against an independent calculation in all four game modes.
