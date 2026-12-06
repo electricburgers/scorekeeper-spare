@@ -17,6 +17,42 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.109 - 2026-12-06
+
+- **Fix: loading a list file wiped the saved game.** Load from file accepted any valid JSON, so a file holding a list (`[]`) became the game and was saved over the real one. Anything that is not a game object is now refused with "This file isn't a valid save."
+- **Tests.** New `feature-standings-controls` (sort, collapse, prizes, `roundWagerTypeIndex`; none of it changes who is ranked where) and `feature-storage-save-load-backup` (`stampSave`, `scheduleBackup`, `noteQuestionProgress`, no overwrite with older data, every file picker).
+
+## v23.108 - 2026-12-06
+
+- **XLSX export removed.** The Excel backup, its template data and the fflate zip library are gone (about 90 KB less to cache); the PDF scoresheet and the save-file backup are unchanged. The README, testing checklist and service worker no longer mention it.
+- **Fix: the tutorial could overwrite your saved game.** Typing a team name during the tour (or closing the tab mid-tour) wrote the practice game over the saved real game. The tour now silences every save path (`persistGameStateNow`) and flushes any pending save before it starts.
+- **Tests.** New `feature-team-removal` (every per-team record follows its team; delete teams with no guess), `feature-tutorial-state-restore`, `feature-settings-persistence` and an e2e Download PDF check. The XLSX tests were removed.
+
+## v23.107 - 2026-12-06
+
+- **No answer.** Tapping a team's name on a question row opens a small menu under the row with **Team Report** and **No answer** (it reads "Clear no answer" once set, and "No answer (replaces score)" when the team already has a score). One menu is open at a time; tap the name again or press Esc to close it (focus goes back to the name). It works on Q1-4 in every game mode, the Round 1 / Round 3 Q5 Bonus, and the halftime, final and Theme / Tune Q5 wagers. A team marked No answer scores 0 with no wager, shows a dashed "No answer" pill in place of the wager or result buttons, counts as a response for Unlock Next Question (including the previous round's Bonus / wager gate), and counts as answered in the "N left" / Done badges and round progress. Scoring the team normally replaces it. It follows the same scoring locks and toasts as the other setters, is announced to screen readers, and autosaves.
+- **How it is stored.** A Q1-4 slot or wager entry is `{ noAnswer: true }` (no wager, no correct, so totals and exports already read it as 0). A Bonus is a plain number, so it is stored as `0` plus `rounds[ri].bonusNone[ti] = true`; `setB` and `clearB` remove the flag, and removing a team re-keys it. Older saves have no `bonusNone`, which reads as empty.
+- **Team Report and stats.** The report shows "no answer" in muted italics with 0 points for Q1-4, the Bonus and the wager blocks, and a No answer Bonus is not counted as 4 incorrect parts in the overall correct / incorrect totals or in the Bonus stats bar.
+- **Known limits.** In Revolution Rivals a No answer looks the same as "Other" in the totals (both are 0). The spreadsheet and PDF exports show a No answer Bonus as 0 (same as a real 0), and the Catch the leaders hit rate and the progress chart still count a No answer Bonus as 4 missed parts. On question rows the name no longer opens the Team Report directly; the report is the menu's first button.
+- **Tests.** `tests/feature-no-answer.test.js` covers the Q1-4 toggle, the Bonus flag, the wager stores, the lock gate, the Team Report and the menu.
+
+## v23.106 - 2026-12-06
+
+- **Shortcuts help.** Pressing `?` a second time now closes the keyboard shortcuts list, as the list says. Other shortcuts stay off while it is open, and `?` is ignored while typing in a field.
+- **Dev Tools timer.** With Developer Tools on, the question timer can go as low as 5 seconds (Settings gains 0:05 to 0:45 options marked "dev"), so the warning and overtime states are quick to check. Without Developer Tools the 60-second minimum is unchanged.
+- **Smaller files.** `js/app.js` (3,600 lines) is split into eight files by section: `settings.js`, `standings.js`, `render.js`, `question-render.js`, `sidebar.js`, `teams.js` and `score-actions.js` now hold what used to be in it; `app.js` keeps the shared state, the resume banner, scroll handling and startup. The code is unchanged. The service worker cache is bumped to v23 so installed copies refetch.
+- **Tests.** About 190 new automated tests for the Import and Saved Team Names dialogs, autosave and rolling backups, the question timer, the craft prize drawing, keyboard scoring, and chart data, image save/copy/share and the score race. A new test fails if a file loaded before `app.js` runs anything at load time except registering listeners.
+- **Test cleanup.** Test files named after version numbers (`v19-59.test.js`...) are renamed by feature (`xlsx-export-trim-and-zebra.test.js`...), and the "is this a function" checks are replaced by tests that call the code. Older entries below still mention the old file names.
+
+## v23.105 - 2026-12-06
+
+- **Safer file loading.** Save, Import and Preferences files over 5 MB are refused with a message instead of freezing the tab, and a damaged save no longer crashes on load: odd values in Event Details, teams or rounds are repaired.
+- **Safer text.** Apostrophes are now escaped along with the other special characters, and every page carries a basic Content-Security-Policy (no plugins, no `<base>`, forms post only to this site).
+- **Under the hood.** One shared file reader replaces three copies; wager math, place numbering and the save upgrade (`migrateState`) are split into small shared functions.
+- **Tests.** About 90 new automated tests: random-game ranking properties, malformed-save fuzzing, script-injection checks, speed budgets, plus real-browser tests (offline, save and load, layout) and light/dark screenshot comparisons (`npm run test:e2e`, `npm run test:visual`).
+- **Checks before deploy.** A new CI workflow runs lint, tests and browser tests on every push; the backup deploy waits for lint and tests.
+- **Docs.** Removed leftover mentions of the retired desktop app.
+
 ## v23.104 - 2026-12-06
 
 - **Craft Partner is the default.** On Question difficulty, Round 4 Q4 starts out labeled "Craft"; switch it off if that question was real trivia.

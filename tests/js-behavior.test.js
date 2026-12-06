@@ -74,11 +74,25 @@ describe("shared-ui: Color Vision dropdown (main app's #cbSelect, restored v19.6
   });
   after(() => window.close());
 
-  it("the widget and its wrapper functions exist", () => {
+  it("the widget is on the page, and setCbMode applies, saves and clears the colour-vision mode", () => {
+    const root = window.document.documentElement;
     assert.ok(window.document.getElementById("cbSelect"));
-    assert.equal(typeof window.toggleCvMenu, "function");
-    assert.equal(typeof window.selectCvOption, "function");
-    assert.equal(typeof window.setCbMode, "function");
+    window.setCbMode(2);
+    assert.equal(root.getAttribute("data-cb"), "2");
+    assert.equal(evalIn(window, "loadPrefs().cbMode"), 2, "saved to prefs");
+    window.setCbMode("junk");
+    assert.equal(root.hasAttribute("data-cb"), false, "an unparseable value falls back to off");
+    window.setCbMode(0);
+    assert.equal(evalIn(window, "loadPrefs().cbMode"), 0);
+  });
+  it("selectCvOption picks a mode, shows it in the widget and closes the menu", () => {
+    window.toggleCvMenu({ stopPropagation() {} });
+    const opt = window.document.querySelector('.cv-select-menu [role="option"], .cv-select-menu li');
+    assert.ok(opt, "menu has options");
+    window.selectCvOption(opt, 1);
+    assert.equal(window.document.documentElement.getAttribute("data-cb"), "1");
+    assert.equal(window.document.getElementById("cbSelect").classList.contains("open"), false);
+    window.setCbMode(0);
   });
   it("toggleCvMenu(event) opens the menu and re-parents it to <body>", () => {
     window.toggleCvMenu({ stopPropagation() {} });
@@ -735,12 +749,34 @@ describe("Tutorial step table", () => {
   });
   after(() => window.close());
 
-  it("Tutorial exposes start/skip/next/back/finish", () => {
-    assert.equal(typeof Tutorial.start, "function");
-    assert.equal(typeof Tutorial.skip, "function");
-    assert.equal(typeof Tutorial.next, "function");
-    assert.equal(typeof Tutorial.back, "function");
-    assert.equal(typeof Tutorial.finish, "function");
+  it("start, next, back and finish move through the tour and leave it cleanly", async () => {
+    const step = () => window.document.querySelector(".tutorial-callout-step")?.textContent;
+    evalIn(window, "gameState = freshState();");
+    assert.equal(Tutorial.isActive(), false);
+    const done = Tutorial.start();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(Tutorial.isActive(), true);
+    assert.match(step(), /^Step 1 of \d+$/);
+    Tutorial.next();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.match(step(), /^Step 2 of /);
+    Tutorial.back();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.match(step(), /^Step 1 of /);
+    Tutorial.finish();
+    await done;
+    assert.equal(Tutorial.isActive(), false);
+    assert.equal(window.document.querySelector(".tutorial-callout"), null, "the callout is removed");
+  });
+  it("skip also ends the tour and restores the game", async () => {
+    evalIn(window, 'gameState = freshState(); gameState.meta.location = "Kept Bar";');
+    const done = Tutorial.start();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(Tutorial.isActive(), true);
+    Tutorial.skip();
+    await done;
+    assert.equal(Tutorial.isActive(), false);
+    assert.equal(evalIn(window, "gameState.meta.location"), "Kept Bar");
   });
   it("starting the tutorial with no teams skips the confirmation (nothing to lose)", async () => {
     evalIn(window, "gameState = freshState();");
@@ -1159,13 +1195,8 @@ describe("Autosave round-trip", () => {
 });
 
 // ============================================================================
-// Export smoke test — exportXLSXBackup()/exportPDF() actually run against a real game state
-// end to end (fflate zip, jsPDF page-building) instead of only checking their buttons exist.
-// This is what caught a real bug during this session's work: with a naive cross-realm
-// TextEncoder stub (see tests/helpers/load-app.js's beforeParse), fflate.zipSync silently
-// exploded a 17-entry, 36KB XLSX into a 31MB, 29,148-entry one — entirely a test-harness defect,
-// never reachable by a real user (browsers' native TextEncoder is already same-realm), but only
-// exportXLSXBackup() actually running here would ever have surfaced it.
+// Export smoke test — exportPDF() actually runs against a real game state end to end (jsPDF
+// page-building) instead of only checking its button exists.
 // ============================================================================
 describe("Export smoke test", () => {
   let window;
@@ -1178,49 +1209,10 @@ describe("Export smoke test", () => {
   });
   after(() => window.close());
 
-  it("exportXLSXBackup() produces a zip fflate can read back, with the template's own entry count (no corruption)", async () => {
-    // Everything below runs inside the window's own realm via one evalIn() call, deliberately —
-    // fflate.zipSync/unzipSync do their own `instanceof Uint8Array` checks against THEIR OWN
-    // realm's Uint8Array (see beforeParse's TextEncoder comment for the same issue elsewhere),
-    // so handing them a Node-side-reconstructed typed array here would risk masking exactly the
-    // class of bug this test exists to catch. Only the small JSON summary crosses the boundary.
-    // exportXLSXBackup() is async now (it lazy-loads fflate/jsPDF/the XLSX template on first use
-    // — see js/export.js's loadExportLibs) — evalIn() hands back the promise it returns, and
-    // that's awaited here the same as it would be from a real onclick, just explicit about it.
-    await evalIn(window, "exportXLSXBackup()");
-    const result = JSON.parse(
-      evalIn(
-        window,
-        `JSON.stringify((function () {
-          const blob = [...window.__mockBlobUrls.values()].find((b) =>
-            b.type.includes("spreadsheetml"),
-          );
-          if (!blob) return { found: false };
-          const unzipped = fflate.unzipSync(blob.parts[0]);
-          return {
-            found: true,
-            entries: Object.keys(unzipped).length,
-            hasSheet: !!unzipped["xl/worksheets/sheet1.xml"],
-          };
-        })())`,
-      ),
-    );
-    assert.ok(result.found, "expected exportXLSXBackup to build an xlsx-typed blob");
-    // The unmodified template itself has 17 entries — real injected data only ever overwrites
-    // two existing files (xl/worksheets/sheet1.xml, xl/workbook.xml), never adds new ones, so
-    // this must stay exactly 17 regardless of team/round count.
-    assert.equal(result.entries, 17);
-    assert.ok(result.hasSheet);
-  });
 
-  it("exportXLSXBackup() does not show the clear prompt (only step 4 does)", () => {
-    assert.ok(
-      !window.document.getElementById("exportPrompt").classList.contains("show"),
-    );
-  });
 
   it("exportPDF() runs to completion against an 11-team game without throwing", async () => {
-    // Also async now, for the same lazy-load reason as exportXLSXBackup() above.
+    // Async: it lazy-loads jsPDF on first use (see js/export.js loadExportLibs).
     await assert.doesNotReject(() => evalIn(window, "exportPDF()"));
     const found = evalIn(
       window,
@@ -1267,7 +1259,7 @@ describe('Desktop "scroll void" bug (--layout-top sync)', () => {
   });
 
   it("the sync IIFE observes both .header and #resumeBanner for resize (the two things in flow above .app-layout)", () => {
-    const appSrc = fs.readFileSync(path.join(ROOT, "js", "app.js"), "utf8");
+    const appSrc = require("./helpers/app-source").readAppSource();
     const m = appSrc.match(/Keeps --layout-top in sync[\s\S]*?\n\}\)\(\);/);
     assert.ok(m, "the --layout-top sync IIFE was not found in js/app.js");
     const block = m[0];
@@ -1277,7 +1269,7 @@ describe('Desktop "scroll void" bug (--layout-top sync)', () => {
   });
 
   it("the sync IIFE re-syncs on window resize, document.fonts.ready, and window load (the font-swap race's own fix)", () => {
-    const appSrc = fs.readFileSync(path.join(ROOT, "js", "app.js"), "utf8");
+    const appSrc = require("./helpers/app-source").readAppSource();
     const m = appSrc.match(/Keeps --layout-top in sync[\s\S]*?\n\}\)\(\);/);
     assert.ok(m, "the --layout-top sync IIFE was not found in js/app.js");
     const block = m[0];
@@ -1641,7 +1633,7 @@ describe("Update check (checkForUpdate)", () => {
 // since every other <script> tag has already fully run, top to bottom, by the time js/app.js
 // itself starts executing).
 describe("Static TDZ sweep: applyPrefs()'s load-time call chain (js/app.js)", () => {
-  const src = fs.readFileSync(path.join(ROOT, "js", "app.js"), "utf8");
+  const src = require("./helpers/app-source").readAppSource();
 
   function extractTopLevelFunctions(text) {
     const map = new Map();
