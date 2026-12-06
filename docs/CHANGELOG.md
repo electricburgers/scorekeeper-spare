@@ -17,6 +17,37 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.117 - 2026-12-06
+
+- **Menu drawer.** Closing the team menu no longer snaps at the end: it now collapses from its real height. The Team Report text is a little darker in the light blue-yellow color vision mode so it passes WCAG AA, and No answer has a dashed outline so it differs from the others by shape as well as color.
+
+## v23.116 - 2026-12-06
+
+- **Menu buttons.** The drawer now closes faster. Team Report, No answer and Set as Craft Prize winner each get their own color (cyan, magenta, gold).
+
+## v23.115 - 2026-12-06
+
+- **Settings header.** The Settings title is now centered in the panel header, with the close button staying on the right.
+
+## v23.114 - 2026-12-06
+
+- **Scores sidebar menu.** Tapping a team in the sidebar slides its menu down like a drawer and back up on close, and Team Report / Craft Prize winner use the same raised cyan buttons as the question menu. Reduced-motion settings skip the slide.
+
+## v23.113 - 2026-12-06
+
+- **AutoScore tagline.** "AutoScore" sits under the Scorekeeper logo in the top left, in the logo's colors swapped.
+- **No answer on phones.** The No answer menu button wraps to two lines (e.g. "No answer" / "(replaces score)") instead of clipping.
+- **Tappable menu buttons.** Team Report and No answer are raised keys with a cyan outline and tint, 44px tall, and press down when tapped.
+- **Drawer motion.** Tapping a team's name slides the menu down like a drawer, and closing it slides it back up. Reduced-motion settings skip the slide.
+
+## v23.112 - 2026-12-06
+
+- **Tests.** Real-browser (Playwright) specs for the four game modes, paused teams, the phone scores sheet and the keyboard shortcuts. No app code changed.
+
+## v23.111 - 2026-12-06
+
+- **Tests.** New `finish-flow` (finishActionHtml, finishChecklistHtml, markFinish, and clearAfterExport including its no-backup confirm) and `score-actions-validators` (isQuizIdEntered, isLocationValid, isHostNameValid and their use in canScore). No app code changed.
+
 ## v23.110 - 2026-12-06
 
 - **Tests.** New `question-render` (renderWQ, renderBQ, renderSpecialWager, renderHT and renderFW in all four game modes; `unansweredTeams`, `sortMoveCount` and `applyQuestionSort`; a Sort never moves a row while the host is typing) and `sidebar-handlers` (row click, right-click, close, focus, and Team Report from the menu). No app code changed.
