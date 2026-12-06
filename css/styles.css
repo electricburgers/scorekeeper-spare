@@ -3952,3 +3952,9 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
 [data-cb="1"] .prize-c5{--prize-tint:#ff77c8}
 [data-theme="light"][data-cb="1"] .prize-c3{--prize-tint:#00706a}
 [data-theme="light"][data-cb="1"] .prize-c5{--prize-tint:#b0006a}
+
+/* No answer (v23.105): name-tap menu on question rows, and the dash label that replaces the wager buttons */
+.team-answer.ta-menu-open,.bonus-row.ta-menu-open,.special-wager-row.ta-menu-open{flex-wrap:wrap}
+.ta-menu{padding-bottom:4px}
+.ta-noanswer{display:inline-flex;align-items:center;gap:.35rem;margin-left:auto;padding:.3rem .65rem;border:1px dashed var(--border);border-radius:999px;color:var(--text-muted);font-size:max(12px,.85rem);font-weight:600;white-space:nowrap}
+.aud-res.aud-noans{color:var(--text-muted);font-weight:400;font-style:italic}
