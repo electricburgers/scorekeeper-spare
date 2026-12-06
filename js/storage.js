@@ -14,6 +14,8 @@
 "use strict";
 const STORAGE_KEY = "trivRev6_session",
   PREFS_KEY = "trivRev6_prefs",
+  TEAM_NAMES_KEY = "trivRev6_teamNames",
+  MAX_SAVED_TEAM_NAMES = 200,
   MAX_TEAMS = 100;
 /* Storage shim. Chromium throws "SecurityError: localStorage is not available for opaque
    origins" when the page is opened straight off disk (file:// is an opaque origin). Firefox
@@ -291,10 +293,270 @@ function clearSaved() {
   TRStore.removeItem(STORAGE_KEY);
 }
 
+// ---- Remembered team names (autofill) ----
+// A list of { n: name, t: last-used ms } kept under TEAM_NAMES_KEY, newest first, capped at
+// MAX_SAVED_TEAM_NAMES. Names are added only when the game is exported or backed up
+// (rememberTeamNames), so a typo that was fixed mid-game never gets saved.
+function loadTeamNameHistory() {
+  try {
+    const a = JSON.parse(TRStore.getItem(TEAM_NAMES_KEY) || "[]");
+    if (Array.isArray(a))
+      return a.filter((e) => e && typeof e.n === "string" && e.n.trim());
+  } catch (e) {}
+  return [];
+}
+function isPlaceholderTeamName(n) {
+  return !n || /^team \d+$/i.test(n);
+}
+// Merges names (strings) into the saved list; a repeat (any capitalisation) just refreshes its
+// date and takes the newest spelling. Returns the saved list.
+function mergeTeamNames(names, when) {
+  const now = when || Date.now();
+  const list = loadTeamNameHistory();
+  for (const raw of names) {
+    const n = String(raw || "").trim().slice(0, FIELD_MAX.teamName);
+    if (isPlaceholderTeamName(n)) continue;
+    const i = list.findIndex((e) => e.n.toLowerCase() === n.toLowerCase());
+    if (i >= 0) list.splice(i, 1);
+    list.push({ n, t: now });
+  }
+  list.sort((a, b) => b.t - a.t);
+  list.length = Math.min(list.length, MAX_SAVED_TEAM_NAMES);
+  TRStore.setItem(TEAM_NAMES_KEY, JSON.stringify(list));
+  refreshTeamNameList();
+  return list;
+}
+function rememberTeamNames() {
+  mergeTeamNames(gameState.teams.map((t) => t.name));
+}
+function refreshTeamNameList() {
+  const dl = document.getElementById("teamNameList");
+  if (!dl) return;
+  dl.replaceChildren(
+    ...loadTeamNameHistory().map((e) => {
+      const o = document.createElement("option");
+      o.value = e.n;
+      return o;
+    }),
+  );
+}
+// ---- Import names from past games ----
+// Team indexes that hold any score in a raw save file: a question response, a Bonus, or a
+// halftime / final / wager entry. A Final guess or a manual adjustment alone does not count.
+function scoredTeamIndexes(d) {
+  const has = new Set();
+  const take = (o) => {
+    if (o && typeof o === "object") for (const k in o) if (o[k] != null && o[k] !== "") has.add(Number(k));
+  };
+  (Array.isArray(d.rounds) ? d.rounds : []).forEach((r) => {
+    if (!r) return;
+    (Array.isArray(r.questions) ? r.questions : []).forEach(take);
+    take(r.bonus);
+  });
+  [d.halftime, d.finalWager, d.wager1, d.wager3].forEach(take);
+  return has;
+}
+// Every name worth remembering from one parsed save file, each with a last-used time: the game
+// date (meta.date, else createdAt); no readable date means 1, the oldest rank, so an undated file
+// can never push out a recent team. A teamNameHistory carried by the file keeps its own dates.
+function namesFromSave(d) {
+  const out = [];
+  if (!d || typeof d !== "object") return out;
+  const m = d.meta && Date.parse(d.meta.date);
+  const c = Date.parse(d.createdAt);
+  const when = Number.isFinite(m) ? m : Number.isFinite(c) ? c : 1;
+  const scored = scoredTeamIndexes(d);
+  (Array.isArray(d.teams) ? d.teams : []).forEach((t, i) => {
+    const n = String((t && t.name) || "").trim().slice(0, FIELD_MAX.teamName);
+    if (scored.has(i) && !isPlaceholderTeamName(n)) out.push({ n, t: when });
+  });
+  (Array.isArray(d.teamNameHistory) ? d.teamNameHistory : []).forEach((e) => {
+    const n = String((e && e.n) || "").trim().slice(0, FIELD_MAX.teamName);
+    if (!isPlaceholderTeamName(n)) out.push({ n, t: Number(e.t) || 1 });
+  });
+  return out;
+}
+// Folds {n, t} entries into the saved list in ONE write. A name already saved keeps its spelling
+// and takes the newer date. Returns how many names were new.
+function importTeamEntries(entries) {
+  const list = loadTeamNameHistory();
+  const idx = new Map(list.map((e, i) => [e.n.toLowerCase(), i]));
+  let added = 0;
+  for (const e of entries) {
+    const k = e.n.toLowerCase();
+    if (idx.has(k)) {
+      const cur = list[idx.get(k)];
+      cur.t = Math.max(cur.t, e.t);
+    } else {
+      idx.set(k, list.push({ n: e.n, t: e.t }) - 1);
+      added++;
+    }
+  }
+  list.sort((a, b) => b.t - a.t);
+  list.length = Math.min(list.length, MAX_SAVED_TEAM_NAMES);
+  TRStore.setItem(TEAM_NAMES_KEY, JSON.stringify(list));
+  refreshTeamNameList();
+  return added;
+}
+function readFileText(f) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsText(f);
+  });
+}
+async function importNamesFromFiles(files) {
+  const entries = [];
+  let ok = 0,
+    bad = 0;
+  for (const f of files) {
+    try {
+      entries.push(...namesFromSave(JSON.parse(await readFileText(f))));
+      ok++;
+    } catch (e) {
+      bad++;
+    }
+  }
+  const added = importTeamEntries(entries);
+  renderTeamNamesDialog();
+  return { added, ok, bad };
+}
+function pickTeamNamesFiles() {
+  document.getElementById("teamNamesFilesInput").click();
+}
+async function onTeamNamesFilesPicked(e) {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length) return;
+  const { added, ok, bad } = await importNamesFromFiles(files);
+  const s = (n) => (n === 1 ? "" : "s");
+  appAlert(
+    "Added " + added + " new name" + s(added) + " from " + ok + " file" + s(ok) + "." +
+      (bad ? " " + bad + " file" + s(bad) + " skipped (not a valid save)." : ""),
+  );
+}
+// ---- Team names .txt export / import (Saved team names dialog) ----
+// Export: the current game's team names not already saved are added to the saved list first, then
+// the whole saved list (newest first) downloads as one name per line.
+function exportTeamNames() {
+  const have = new Set(loadTeamNameHistory().map((e) => e.n.toLowerCase()));
+  const now = Date.now();
+  const fresh = [];
+  for (const t of gameState.teams) {
+    const n = String((t && t.name) || "").trim().slice(0, FIELD_MAX.teamName);
+    if (isPlaceholderTeamName(n) || have.has(n.toLowerCase())) continue;
+    have.add(n.toLowerCase());
+    fresh.push({ n, t: now - fresh.length });
+  }
+  if (fresh.length) {
+    importTeamEntries(fresh);
+    renderTeamNamesDialog();
+  }
+  const list = loadTeamNameHistory();
+  if (!list.length) {
+    appAlert("No team names to export yet.");
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([list.map((e) => e.n).join("\n") + "\n"], { type: "text/plain" }));
+  a.download = "Scorekeeper Team Names.txt";
+  a.click();
+}
+function pickTeamNamesTxt() {
+  document.getElementById("teamNamesTxtInput").click();
+}
+// Import: one name per line, added to the saved list (a name already there keeps its spelling).
+// File order is kept: the first line ranks newest.
+async function onTeamNamesTxtPicked(e) {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length) return;
+  const now = Date.now();
+  const entries = [];
+  let bad = 0;
+  for (const f of files) {
+    try {
+      (await readFileText(f)).replace(/^\uFEFF/, "").split(/\r?\n/).forEach((line) => {
+        const n = line.trim().slice(0, FIELD_MAX.teamName);
+        if (!isPlaceholderTeamName(n)) entries.push({ n, t: now - entries.length });
+      });
+    } catch (err) {
+      bad++;
+    }
+  }
+  const added = importTeamEntries(entries);
+  renderTeamNamesDialog();
+  appAlert(
+    "Added " + added + " new name" + (added === 1 ? "" : "s") + " to the saved list." +
+      (bad ? " " + bad + " file" + (bad === 1 ? "" : "s") + " could not be read." : ""),
+  );
+}
+function openTeamNamesDialog() {
+  renderTeamNamesDialog();
+  document.getElementById("teamNamesOverlay").classList.add("show");
+}
+function closeTeamNamesDialog() {
+  document.getElementById("teamNamesOverlay").classList.remove("show");
+}
+// A-Z or newest first (the saved order), for Settings > Saved Team Names.
+let teamNamesAlpha = false;
+function toggleTeamNamesSort() {
+  teamNamesAlpha = !teamNamesAlpha;
+  renderTeamNamesDialog();
+}
+function renderTeamNamesDialog() {
+  const list = loadTeamNameHistory();
+  if (teamNamesAlpha) list.sort((a, b) => a.n.localeCompare(b.n, undefined, { sensitivity: "base", numeric: true }));
+  const sortBtn = document.getElementById("teamNamesSortBtn");
+  if (sortBtn) {
+    sortBtn.setAttribute("aria-pressed", String(teamNamesAlpha));
+    sortBtn.classList.toggle("active", teamNamesAlpha);
+  }
+  const box = document.getElementById("teamNamesList");
+  box.replaceChildren(
+    ...list.map((e) => {
+      const row = document.createElement("div");
+      row.className = "tn-row";
+      const span = document.createElement("span");
+      span.className = "tn-name";
+      span.textContent = e.n;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "settings-btn";
+      b.textContent = "Delete";
+      b.setAttribute("aria-label", "Delete " + e.n);
+      b.onclick = () => deleteSavedTeamName(e.n);
+      row.append(span, b);
+      return row;
+    }),
+  );
+  document.getElementById("teamNamesEmpty").hidden = list.length > 0;
+  document.getElementById("teamNamesClearBtn").disabled = !list.length;
+}
+function deleteSavedTeamName(n) {
+  const list = loadTeamNameHistory().filter((e) => e.n !== n);
+  TRStore.setItem(TEAM_NAMES_KEY, JSON.stringify(list));
+  refreshTeamNameList();
+  renderTeamNamesDialog();
+}
+async function clearSavedTeamNames() {
+  if (!(await appConfirm("Forget every saved team name?", { okLabel: "Forget all" }))) return;
+  TRStore.removeItem(TEAM_NAMES_KEY);
+  refreshTeamNameList();
+  renderTeamNamesDialog();
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") closeTeamNamesDialog();
+});
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refreshTeamNameList);
+else refreshTeamNameList();
+
 function saveToFile() {
+  rememberTeamNames();
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(gameState, null, 2)], {
+    new Blob([JSON.stringify({ ...gameState, teamNameHistory: loadTeamNameHistory() }, null, 2)], {
       type: "application/json",
     }),
   );
@@ -330,6 +592,7 @@ function loadFromFile(e) {
     }
     try {
       gameState = migrateState(data);
+      mergeSavedHistory(data);
       autosave();
       renderAll();
       document.getElementById("resumeBanner")?.classList.remove("show");
@@ -350,15 +613,31 @@ const IMPORT_FIELDS = [
   { key: "location", label: "Brewery location", get: (d) => d.meta && d.meta.location },
   { key: "hostName", label: "Host name", get: (d) => d.meta && d.meta.hostName },
   { key: "staffNames", label: "Restaurant staff", get: (d) => d.meta && d.meta.staffNames },
+  { key: "prizes", label: "Prizes", get: (d) => importPrizes(d).filter(Boolean).join(", ") },
   { key: "teams", label: "Team names", get: (d) => importTeamNames(d).join(", ") },
 ];
 let importData = null;
+function importPrizes(d) {
+  const p = d && d.meta && Array.isArray(d.meta.prizes) ? d.meta.prizes : [];
+  return p.slice(0, MAX_PRIZES).map((x) => String(typeof x === "string" ? x : "").trim().slice(0, FIELD_MAX.prize));
+}
 function importTeamNames(d) {
   const seen = new Set();
   return (Array.isArray(d && d.teams) ? d.teams : [])
     .map((t) => String((t && t.name) || "").trim().slice(0, FIELD_MAX.teamName))
     .filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()))
     .slice(0, MAX_TEAMS);
+}
+// A save file carries the names remembered on the device that wrote it; fold them into this one.
+function mergeSavedHistory(d) {
+  const h = Array.isArray(d && d.teamNameHistory) ? d.teamNameHistory : [];
+  const names = h.filter((e) => e && typeof e.n === "string").sort((a, b) => (a.t || 0) - (b.t || 0));
+  if (!names.length) return;
+  const have = new Map(loadTeamNameHistory().map((e) => [e.n.toLowerCase(), e.t]));
+  // a name already on this device keeps its own spelling and date
+  names.forEach((e) => {
+    if (!have.has(String(e.n).trim().toLowerCase())) mergeTeamNames([e.n], Number(e.t) || Date.now());
+  });
 }
 function pickImportFile() {
   document.getElementById("importLoadInput").click();
@@ -416,6 +695,7 @@ function applyImport() {
   ["location", "hostName", "staffNames"].forEach((k) => {
     if (keys.includes(k)) meta[k] = String(d.meta[k] || "").trim().slice(0, FIELD_MAX[k]);
   });
+  if (keys.includes("prizes")) meta.prizes = importPrizes(d);
   if (keys.includes("teams")) {
     const next = freshState();
     next.teams = importTeamNames(d).map((n) => freshTeam(n));
@@ -423,6 +703,7 @@ function applyImport() {
     resetBoardUi();
   }
   gameState.meta = meta;
+  mergeSavedHistory(d);
   closeImportDialog();
   autosave();
   renderAll();
@@ -504,6 +785,7 @@ function scaleSampleGuesses(s, limit) {
 function toThemeSample(s) {
   s.meta.mode = "theme";
   s.meta.themeName = "The Simpsons";
+  s.meta.prizes = ["$30 gift card", "Trivia Rev swag bag"];
   s.wager1 = {};
   // The Regular example's guesses run higher than Theme Night's 95-point ceiling, so scale them
   // all down together (highest guess becomes 95) rather than piling several teams onto 95.
@@ -536,6 +818,7 @@ function toThemeSample(s) {
 function toTuneSample(s) {
   s.meta.mode = "tune";
   s.meta.themeName = "";
+  s.meta.prizes = ["$25 gift card", "Round of drinks", "$10 gift card"];
   scaleSampleGuesses(s, 126);
   s.wager1 = {};
   s.wager3 = {};
@@ -554,6 +837,7 @@ function toTuneSample(s) {
 function toRivalsSample(s) {
   toTuneSample(s);
   s.meta.mode = "rivals";
+  s.meta.prizes = ["$40 gift card", "$20 gift card"];
   scaleSampleGuesses(s, 210);
   s.rounds.forEach((r, ri) =>
     r.questions.forEach((q, qi) =>

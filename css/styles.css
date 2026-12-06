@@ -5,9 +5,11 @@
    font-file downloads even though there are five @font-face blocks. Previously five separate
    static-weight files (~104KB total) — down to inter-var.woff2 + space-grotesk-var.woff2
    (~70KB total, and 3 fewer requests) for the exact same rendered weights. */
-@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('../fonts/inter-var.woff2') format('woff2')}
-@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/inter-var.woff2') format('woff2')}
-@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/inter-var.woff2') format('woff2')}
+/* v23.48 One font for every number: digits (U+0030-0039) always come from Space Grotesk, whatever family the text around them uses. */
+@font-face{font-family:'SG Digits';font-style:normal;font-weight:400 700;font-display:swap;src:url('../fonts/space-grotesk-var.woff2') format('woff2');unicode-range:U+0030-0039}
+@font-face{font-family:'SG Digits','Inter';font-style:normal;font-weight:400;font-display:swap;src:url('../fonts/inter-var.woff2') format('woff2')}
+@font-face{font-family:'SG Digits','Inter';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/inter-var.woff2') format('woff2')}
+@font-face{font-family:'SG Digits','Inter';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/inter-var.woff2') format('woff2')}
 @font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/space-grotesk-var.woff2') format('woff2')}
 @font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/space-grotesk-var.woff2') format('woff2')}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -37,7 +39,7 @@
      black), darker + slightly stronger in light. Tuned down from an earlier louder pass. */
   --edge-fade:rgba(255,255,255,.24);
   --row-stripe:rgba(255,255,255,.055);--radius:8px;--radius-lg:12px;
-  --font-display:'Space Grotesk',sans-serif;--font-body:'Inter',sans-serif;
+  --font-display:'Space Grotesk',sans-serif;--font-body:'SG Digits','Inter',sans-serif;
   --transition:.18s ease;--row-pad:8px;--wager-size:2.6rem;--cp-sq-size:5rem;
   --btn-idle-bg:#1c1c1c;--btn-correct-bg:#0d2e0d;--btn-incorrect-bg:#2e0d0d;--btn-used-bg:#141414;
   /* Correct-badge square (.wager-badge.bg-correct, app.js's CORRECT_BADGE_SVG) — opaque and
@@ -278,6 +280,9 @@
      incorrect badge as a control. #b16000 is the most saturated orange at that hue keeping white
      on it at AA (4.62:1) while clearing 3:1 on every dark surface (3.36-3.99:1). */
   --danger-solid-bg:#b16000;
+  /* Icon tints that were plain green or red (Sheets, Crash drum, heart, PDF): blue / orange / pink
+     in this mode, same family as the pass/fail swap above. */
+  --tint-sheet:#55bbff;--vivid-drum:#ff9a1f;--tint-drum:#ff9a1f;--tint-heart:#ff77c8;--tint-pdf:#ff9a1f;
 }
 [data-theme="light"][data-cb="1"]{
   --accent-green:#0067c5;--accent-red:#cc6600;
@@ -285,6 +290,7 @@
   --pts-pos-bg:#0067c5;--pts-pos-border:#005aae;--pts-pos-fg:#fff;
   --pts-neg-bg:#b35900;--pts-neg-border:#9c4e00;--pts-neg-fg:#fff;
   --badge-green-fg:#004585;--txt-red:#6d3600;--danger-solid-bg:#8c4600;
+  --tint-sheet:#0067c5;--vivid-drum:#cc6600;--tint-drum:#a85200;--tint-heart:#b0006a;--tint-pdf:#a85200;
 }
 /* Unlike the theme-qualified blocks above/below, --correct-badge-bg isn't split per theme in the
    first place (see its definition up top) — it's the same fixed blue in cb1 regardless of which
@@ -969,6 +975,7 @@ body.col-resizing *{cursor:col-resize!important;user-select:none!important}
 .icon-trophy{--icon-tint:var(--tint-trophy);--icon-tint-2:var(--tint-trophy-2)}
 .icon-mic{--icon-tint:var(--tint-mic);--icon-tint-2:var(--tint-mic-2)}
 .icon-heart{--icon-tint:var(--tint-heart)}
+.icon-gift{--icon-tint:var(--tint-trophy);--icon-tint-2:var(--tint-trophy-2)}
 .icon-alert{--icon-tint:var(--tint-alert);--icon-tint-2:var(--tint-alert-2)}
 .icon-clipboard{--icon-tint:var(--tint-clipboard);--icon-tint-2:var(--tint-clipboard-2)}
 /* Game Submission's paper plane: sky-blue outline, pale keel fold (.ip-2), lighter wind lines (.ip-3). */
@@ -1213,7 +1220,7 @@ body.col-resizing *{cursor:col-resize!important;user-select:none!important}
    Reserving the same 4px up front keeps the box's rendered size fully constant across every
    state, at the cost of the border-width escalation (3px warn -> 4px crit/over) that used to be
    a second, color-independent urgency signal — background/text color already carries that. */
-.qtimer-display{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:1.5rem;line-height:1;padding:5px 10px;border:4px solid transparent;border-radius:6px;transition:background-color .2s ease,color .2s ease,border-color .2s ease}
+.qtimer-display{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-weight:700;font-size:1.5rem;line-height:1;padding:5px 10px;border:4px solid transparent;border-radius:6px;transition:background-color .2s ease,color .2s ease,border-color .2s ease}
 /* Reserves the minus sign's width at all times (opacity, not display:none, so the layout space
    stays even while hidden) — the countdown going negative then only reveals a glyph already
    sitting in its slot instead of widening the whole display. */
@@ -1770,6 +1777,17 @@ input[list]::-webkit-calendar-picker-indicator{opacity:0}
 [role="button"]{outline:none}
 .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .meta-grid .full{grid-column:1/-1}
+/* v23.68 Event Details: one card with small section headings (Craft Partner, Game Extras, Prizes). */
+.meta-sub{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-size:max(12px,.8rem)}
+.meta-pill{flex:none;font-family:var(--font-display);font-size:max(12px,.8rem);font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--meta-pill-fg);background:var(--meta-pill-bg);border:1px solid var(--meta-pill-bg);border-radius:999px;padding:3px 12px 5px}
+/* v23.74 pill colors: blue is safe in every Color Vision mode. Dark 8.47:1, light 10.46:1 (AA needs 4.5:1). */
+:root,[data-theme="dark"]{--meta-pill-bg:#2b4a8f;--meta-pill-fg:#fff}
+[data-theme="light"]{--meta-pill-bg:#cfe0fa;--meta-pill-fg:#0b2a5c}
+#sec-meta .section-body>.meta-grid:first-child{margin-top:12px}
+.meta-rule{flex:1 1 auto;height:1px;background:var(--border-control)}
+.opt-sub{flex:none;font-family:var(--font-body);font-size:max(12px,.7rem);font-weight:500;text-transform:none;letter-spacing:0;color:var(--text-secondary)}
+/* Wide displays: the "(Displays in Final Results)" hint sits right after the Prizes pill instead of at the far right edge, with the rule filling the rest of the line. */
+@media (min-width:601px){.meta-sub .opt-sub{order:1}.meta-sub .meta-rule{order:2}}
 /* Required-before-scoring fields (Location) — same visual language as the
    team guess-missing state so both validation cues read consistently. */
 .field.field-invalid>label{color:var(--txt-orange)}
@@ -1817,7 +1835,7 @@ input[list]::-webkit-calendar-picker-indicator{opacity:0}
 /* Name (CB / Bonus) sits beside the box; the points (+3 / +5) sit in their own pill at the chip's right edge. Ticked, the pill
    inverts (tick colour fill, chip colour text) so the value stays easy to find. */
 .team-checks .chk-name{flex:1 1 auto;min-width:0;text-align:left}
-.team-checks .chk-pts{flex:none;padding:3px 6px;border-radius:999px;border:1px solid currentColor;font-size:max(12px,.8em);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.team-checks .chk-pts{flex:none;padding:2.5px 6px 3.5px;border-radius:999px;border:1px solid currentColor;font-size:max(12px,.8em);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .team-checks .is-checked .chk-pts{background:var(--check-icon-color);border-color:var(--check-icon-color)}
 .team-checks .njcb-check.is-checked .chk-pts{color:var(--njcb-fill-checked)}
 .team-checks .item-check.is-checked .chk-pts{color:var(--item-fill-checked)}
@@ -2051,7 +2069,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .q-badge.q-beer{background:color-mix(in srgb,var(--accent-gold) 13%,transparent);color:var(--badge-gold-fg)}
 
 /* BEER ROUND banner */
-.beer-banner{display:flex;align-items:center;gap:8px;padding:6px 10px 8px;background:color-mix(in srgb,var(--accent-gold) 7%,transparent);border-bottom:1px solid color-mix(in srgb,var(--accent-gold) 20%,transparent);animation:beerPop .5s ease-out}
+.beer-banner{display:flex;align-items:center;gap:8px;padding:6px 10px 8px;background:color-mix(in srgb,var(--accent-gold) 7%,transparent);border-bottom:1px solid color-mix(in srgb,var(--accent-gold) 20%,transparent)}
 @keyframes beerPop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .beer-banner-icon{font-size:1.3rem;animation:beerWobble 1.2s ease-in-out infinite alternate}
 @keyframes beerWobble{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
@@ -2245,6 +2263,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .standings-row:nth-child(even){background:var(--row-stripe)}
 .standings-name{text-align:left;font-weight:600}
 .standings-pts{font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--txt-cyan);text-align:right}
+.standings-table .st-score{display:inline-block;min-width:3.7rem;text-align:center}
 
 /* BEER ROUND — Q5 special wagers (Round 2 halftime, Round 4 final) */
 .special-section.beer-round{background:var(--beer-bg)!important;border-color:var(--beer-border)!important}
@@ -2548,12 +2567,12 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .cp-wide-btn .icon-ui{width:3.2rem;height:3.2rem}
 .cp-wide-btn .icon-emoji{font-size:2.6rem;line-height:1}
 .cp-wide-label{font-family:var(--font-body);font-size:1rem;font-weight:800;line-height:1.1;letter-spacing:.3px;text-align:left}
-/* iPad portrait: the wide bars are too big, so they go back to compact square icon-over-label tiles. */
+/* iPad portrait: Choose Craft Prize Winner and Start Drumroll stay landscape bars (icon beside a two-line label), just a little smaller. */
 @media(pointer:coarse) and (orientation:portrait) and (min-width:601px) and (max-width:1100px){
-.cp-btn-row .cp-wide-btn{flex-direction:column;gap:2px;width:5.5rem;height:5.5rem;min-height:0;padding:6px 4px}
+.cp-btn-row .cp-wide-btn{flex-direction:row;gap:10px;width:auto;min-width:11rem;height:auto;min-height:3.4rem;padding:6px 16px}
 .cp-wide-btn .icon-ui{width:2.4rem;height:2.4rem}
 .cp-wide-btn .icon-emoji{font-size:2.1rem}
-.cp-wide-label{font-size:max(12px,.8rem);text-align:center}
+.cp-wide-label{font-size:max(12px,.9rem);text-align:left}
 }
 .cp-preview-btn{opacity:.35;cursor:not-allowed}
 /* Trophy+name+"won!" are one flowing text span (not separate flex items) so a long team name
@@ -2600,11 +2619,13 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
    the "transparent while scrolling on mobile" fix alongside html's own background above. */
 .audit-overlay{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.72);align-items:flex-start;justify-content:center;padding:0 10px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .audit-overlay.show{display:flex}
+/* Lock the page behind an open overlay (chart, shortcuts, backups) so wheel/touch scrolling can't move it. */
+html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden;overscroll-behavior:none}
 /* max-width in rem, not px. One column only has to fit its widest row, and that row's parts are
    all rem-sized — so a fixed pixel cap would be luxuriously wide at the small end of Settings >
    Size and too tight at the large end, where the row would overflow. 32rem is the widest row plus
    comfortable slack at every step of the range. */
-.audit-modal{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-lg);width:100%;max-width:32rem;box-shadow:var(--shadow);margin:20px auto 0;animation:dialogPop .22s cubic-bezier(.2,.9,.3,1.2)}
+.audit-modal{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-lg);width:100%;max-width:24rem;box-shadow:var(--shadow);margin:20px auto 0;animation:dialogPop .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes auditPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 /* Themed confirm()/alert() replacement (appConfirm/appAlert, js/app.js) — centered, not
    flex-start like .audit-overlay above, since this is a short one-off message rather than
@@ -2619,7 +2640,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .confirm-actions{display:flex;justify-content:flex-end;gap:8px}
 .import-modal{max-width:26rem;max-height:90vh;overflow:auto}
 .import-title{font-weight:700;margin-bottom:10px}
-.import-bulk{display:flex;gap:8px;margin-bottom:10px}
+.import-bulk{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .import-list{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
 .import-row{display:flex;align-items:flex-start;gap:10px}
 .import-text{display:flex;flex-direction:column;min-width:0}
@@ -2627,6 +2648,8 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .import-val{font-size:max(12px,.8rem);color:var(--text-secondary);overflow-wrap:anywhere}
 .import-row input:disabled+.import-text{opacity:1}
 .import-row input:disabled+.import-text .import-val{font-style:italic}
+.tn-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tn-name{min-width:0;overflow-wrap:anywhere}
 .import-warn{font-size:max(12px,.8rem);line-height:1.4;color:var(--text-primary);margin:0 0 14px}
 #importOkBtn:disabled{opacity:.5;cursor:not-allowed}
 /* alert() has nothing to cancel — appAlert hides Cancel outright rather than leaving a button
@@ -2894,6 +2917,8 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .final-table th,.final-table td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:center}
 .final-table thead th{color:var(--text-muted);font-weight:600;font-size:max(12px,.7rem);text-transform:uppercase;letter-spacing:.04em}
 .final-table td.fr-name{text-align:left;color:var(--text-primary)}
+/* v23.46 Tablet and desktop: the table is only as wide as its contents (the longest team name sets the Team column), so the score is not stranded far from the names. Phones keep the full-width table. */
+@media (min-width:601px){.final-table{width:max-content;max-width:100%}}
 .final-table td.fr-place{color:var(--text-secondary);font-weight:700;white-space:nowrap}
 .final-table td.fr-score{font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--txt-cyan)}
 /* Guess/Diff sit close together (tight inner padding) with a vertical rule between them,
@@ -2902,7 +2927,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .final-table th.fr-diff-h,.final-table td.fr-diff{padding-left:4px;border-left:1px solid var(--border)}
 /* Monospace: every digit is the same width, so the Guess/Diff numbers (and the mobile G/D
    labels next to them) line up consistently instead of drifting with proportional-font kerning. */
-.final-table td.fr-guess,.final-table td.fr-diff{color:var(--text-secondary);font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.final-table td.fr-guess,.final-table td.fr-diff{color:var(--text-secondary);font-weight:600;font-family:var(--font-display)}
 .final-table tbody tr:last-child td{border-bottom:none}
 .final-table tbody tr:nth-child(even):not(.fr-tie):not(.fr-gold):not(.fr-silver):not(.fr-bronze){background:var(--row-stripe)}
 .final-table tr.fr-tie{background:color-mix(in srgb,var(--accent-gold) 13%,transparent)}
@@ -3198,7 +3223,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
   @container (max-width:150px){
     .team-checks{column-gap:4px}
     .team-checks .check-label{gap:2px;padding:0 1px}
-    .team-checks .chk-pts{padding:2px 4px}
+    .team-checks .chk-pts{padding:1.5px 4px 2.5px}
     .team-checks .check-box{width:13px;height:13px}
     .team-checks .check-input:checked+.check-box::after{left:3px;top:0}
   }
@@ -3251,6 +3276,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .qtimer-mobile .qtimer-btn.qtimer-toggle,.qtimer-mobile .qtimer-btn.qtimer-reset{width:3rem;min-width:3rem;height:max(44px,2.5rem);min-height:max(44px,2.5rem)}
 
 /* Host tools (js/host-tools.js): shortcuts list + score progression chart modal */
+.audit-modal.no-pop{animation:none}
 .ht-modal{padding:14px 16px 16px}
 .ht-modal-wide{max-width:46rem}
 .ht-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -3260,11 +3286,40 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .ht-keys th{width:6.5rem;white-space:nowrap}
 .ht-keys kbd{font-family:var(--font-body);font-weight:700;font-size:max(12px,.78rem);padding:2px 7px;border:1px solid var(--border-control);border-radius:4px;background:var(--bg-input);color:var(--text-primary)}
 .ht-canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1px solid var(--border-light)}
+.ht-tabs{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.ht-kind{flex:1;min-width:0;min-height:44px;font-size:16px;font-weight:700;padding:6px 10px;border:1px solid var(--border-control);border-radius:var(--radius);background:var(--bg-input);color:var(--text-primary)}
+.ht-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0}
+.ht-sumtext{flex:1;min-width:0;font-size:max(13px,.85rem);color:var(--text-secondary)}
+.ht-summary .btn{flex:none;min-height:44px}
+.ht-toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:max(14px,.9rem);font-weight:700;cursor:pointer}
+.ht-toggle input{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border-radius:999px;background:var(--border-control);position:relative;cursor:pointer;transition:background-color .2s ease;margin:0}
+.ht-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg-card,#fff);transition:transform .2s ease}
+.ht-toggle input:checked{background:var(--accent-cyan-solid)}
+.ht-toggle input:checked::after{transform:translateX(18px)}
+.ht-toggle input:focus-visible{outline:2px solid var(--accent-cyan-solid);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ht-toggle input,.ht-toggle input::after{transition:none}}
+.ht-modal.sheet-open{padding-bottom:min(55vh,24rem)}
+.ht-sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:46rem;margin:0 auto;max-height:50vh;overflow-y:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg-card);border:1px solid var(--border-control);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.28)}
+.ht-sheet[hidden]{display:none}
+.ht-sheet .ht-presets:first-of-type{margin-top:0}
+.ht-sheet .btn,.ht-sheet .ht-chip{min-height:44px}
+.ht-sheet select{min-height:44px;font-size:16px}
+.ht-tabs .btn,.ht-presets .btn,.ht-chip{transition:transform .12s ease,background-color .2s ease,box-shadow .2s ease}
+.ht-tabs .btn:active,.ht-presets .btn:active,.ht-chip:active{transform:scale(.93)}
+.ht-tabs .btn-accent{box-shadow:0 0 0 2px var(--bg-card,#fff),0 0 0 4px var(--accent-cyan-solid)}
+.ht-tabs .btn.ht-pop{animation:ht-pop .3s ease-out}
+@keyframes ht-pop{0%{transform:scale(.88)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ht-tabs .btn.ht-pop{animation:none}.ht-tabs .btn,.ht-presets .btn,.ht-chip{transition:none}}
+.ht-actions .btn.ht-copied{animation:ht-copied .45s ease-out;background:var(--accent-green);color:var(--on-badge);border-color:var(--accent-green);text-align:center}
+@keyframes ht-copied{0%{transform:scale(.9)}55%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ht-actions .btn.ht-copied{animation:none}}
 .ht-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 8px}
 .ht-sub{font-size:max(12px,.78rem);font-weight:700;color:var(--text-secondary);margin-right:4px}
 .ht-chips{display:flex;flex-wrap:wrap;gap:6px;max-height:9.5rem;overflow-y:auto}
 .ht-chip{display:inline-flex;align-items:center;gap:6px;font-size:max(12px,.78rem);padding:4px 9px;border:1px solid var(--border-control);border-radius:999px;background:var(--bg-card-alt);color:var(--text-primary);cursor:pointer}
-.ht-chip.on{background:var(--bg-hover)}
+.ht-chip:not(.on){opacity:.55}
+.ht-chip:not(.on) .ht-dot{opacity:.45}
+.ht-chip.on{background:var(--bg-hover);border-color:var(--accent-cyan-solid);box-shadow:0 0 0 1px var(--accent-cyan-solid);font-weight:700;opacity:1}
 .ht-chip input{accent-color:currentColor}
 .ht-dot{width:10px;height:10px;border-radius:50%;flex:none}
 .ht-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -3326,7 +3381,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 /* Scoring-order guard: a question whose predecessor has no response yet is dimmed (the buttons
    stay tappable so a tap can explain itself with a toast; see questionLocked() in scoring.js). */
 .question-block.q-locked .team-answer,.question-block.q-locked .bonus-choice,.special-section.q-locked .special-wager-row>:not(.ta-name){opacity:.5}
-.question-block.q-locked .bonus-title span,.special-section.q-locked .sw-title span:not(.q-badge){color:var(--text-secondary)}
+.question-block.q-locked .bonus-title span:not(.q-badge):not(.q-round-tag),.special-section.q-locked .sw-title span:not(.q-badge):not(.q-round-tag){color:var(--text-secondary)}
 .special-section.q-locked h3{color:var(--text-secondary)}
 .q-badge.q-locked-badge{background:transparent;color:var(--text-muted)}
 .app-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);width:max-content;max-width:min(92vw,28rem);padding:10px 16px 14px;border-radius:var(--radius);background:var(--bg-card-alt);color:var(--text-primary);border:2px solid var(--accent-gold);box-shadow:var(--shadow-lg);font-size:max(12px,.9rem);font-weight:600;text-align:center;white-space:pre-line;overflow:hidden;opacity:0;pointer-events:none;z-index:900;transition:opacity .2s,transform .2s}
@@ -3343,7 +3398,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .finish-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0}
 .finish-item+.finish-item{border-top:1px solid var(--border)}
 .finish-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.finish-warn{margin:0;font-size:max(12px,.78rem);color:var(--accent-gold)}
+.finish-warn{margin:0;font-size:max(12px,.78rem);color:var(--badge-gold-fg)}
 .finish-box{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;border:2px solid var(--border-control);border-radius:50%;font-weight:700;line-height:1}
 .finish-text{flex:1;min-width:0;font-size:max(12px,.9rem);font-weight:600}
 .finish-hint{display:block;font-size:max(12px,.75rem);font-weight:400;color:var(--text-muted)}
@@ -3587,8 +3642,8 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
 /* SCORE RACE: a third panel, right of the scoreboard, only on very wide windows. The legend sits
    under the chart so the chart gets the panel's whole width. Drawn by renderScoreRace() in
    js/host-tools.js; the five line colours are checked for colour-blind separation. */
-:root{--race-1:#338ced;--race-2:#e76624;--race-3:#00a888;--race-4:#d28e05;--race-5:#e24d8b;--race-rest:#8a8a8a}
-[data-theme="light"]{--race-1:#257de0;--race-2:#f47230;--race-3:#00b894;--race-4:#f2a600;--race-5:#ee7fac;--race-rest:#7a7a7a}
+:root{--race-1:#56b4e9;--race-2:#e69f00;--race-3:#cc79a7;--race-4:#f0e442;--race-5:#d55e00;--race-rest:#8a8a8a}
+[data-theme="light"]{--race-1:#0072b2;--race-2:#d55e00;--race-3:#009e73;--race-4:#6b5a00;--race-5:#cc79a7;--race-rest:#7a7a7a}
 .race-panel{display:none}
 @media (min-width:2100px){
   .race-panel{display:flex;flex-direction:column;gap:8px;flex:0 0 clamp(520px,calc(100vw - 1600px),900px);height:100%;overflow-y:auto;padding:14px 18px;border-left:1px solid var(--border-strong);background:var(--bg-card-alt)}
@@ -3667,7 +3722,7 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
   }
   /* Teams list: CB and Bonus sit on the same line as the name. */
   @container scorecol (min-width:600px){
-    .team-name-cell{display:grid;grid-template-columns:minmax(0,1fr) 15rem;column-gap:8px;row-gap:7px;align-content:start}
+    .team-name-cell{display:grid;grid-template-columns:minmax(0,1fr) minmax(13rem,16.5rem);column-gap:8px;row-gap:7px;align-content:start}
     .team-name-cell>.team-number{grid-column:1/-1}
     .team-name-cell>.team-checks{align-self:stretch;column-gap:6px}
     .team-name-cell .check-label{padding:0 6px;gap:5px;font-size:max(12px,.9rem)}
@@ -3675,6 +3730,11 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
     .team-name-cell .check-input:checked+.check-box::after{left:5px;top:2px;width:4px;height:9px;border-width:0 2px 2px 0}
     .team-name-cell .lbl-full{display:inline}
     .team-name-cell .lbl-short{display:none}
+    /* "Bonus" needs about 8rem a chip: when the checks column is narrower than that, the label reads "BON" so it never runs into its +5. */
+    @container (max-width:16rem){
+      .team-name-cell .lbl-full{display:none}
+      .team-name-cell .lbl-short{display:inline}
+    }
     /* Delete and Pause line up with the 44px fields, below the labels. */
     .team-entry>.remove-team:not(.remove-team-corner),.team-entry>.remove-team-corner{align-self:end;min-height:44px;display:flex;align-items:center}
   }
@@ -3715,3 +3775,180 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
   .col-right .qtimer-desktop{flex-wrap:wrap;gap:6px;padding:2px 8px calc(4px + env(safe-area-inset-bottom))}
   .col-right .qtimer-desktop .qtimer-display{font-size:1.5rem;padding:0 2px;border-width:2px}
 }
+
+/* ROUND TAG — a "ROUND N" ribbon across the top edge of a question's header. It fades in while the
+   header is stuck to the top of the scroll pane, and fades out again once the header scrolls away
+   with its block. The ribbon is absolutely placed over the header's own top padding, which is
+   always reserved (14px, below), so it showing or hiding never changes the header's height — a
+   header that grew on sticking would shove everything under it down mid-scroll. Neutral inverse
+   colors (--text-primary on --bg-primary, swapped) rather than a mode accent: every theme and
+   color-vision palette already keeps those two at full contrast, whereas the accents vary by
+   mode x theme x palette and would each need their own text color. The tag sits in the title's
+   markup but is positioned against the header itself (the sticky header is the nearest
+   positioned ancestor). */
+.q-header,.special-section .sw-header,.special-section.beer-round .sw-header{padding-top:22px}
+.q-round-tag{position:absolute;left:0;right:0;top:0;height:14px;display:flex;align-items:center;padding:0 10px;font-family:var(--font-body);font-size:11px;line-height:1;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;background:var(--text-primary);color:var(--bg-primary);opacity:0;transition:opacity .25s ease;pointer-events:none}
+.special-section .q-round-tag{padding:0 12px;border-radius:0} /* v23.97 square corners on the pinned Q5 ribbon (R2/R4) */
+.special-section.sw-collapsed .q-round-tag{border-radius:0}
+.q-header.is-stuck .q-round-tag,.sw-header.is-stuck .q-round-tag{opacity:1}
+/* QUESTION HEADER SIZE + CENTERING (not the Q5 bonus or special wagers). At rest the ribbon is hidden,
+   so the header gets equal padding above and below and "Q1" with its Done / N left badge sit truly
+   centered, at a modest size. When the header pins, the ribbon band (14px) is added on top, the
+   padding underneath shrinks, and the title and badge ease down to the compact size, so the row
+   stays centered in the space under the ribbon and the bar height barely changes. The ribbon
+   itself is still absolutely placed (see .q-round-tag). */
+.q-header{padding-top:10px;padding-bottom:10px;transition:var(--transition),padding .28s}
+.q-header .question-title:not(.bonus-title){font-size:1.6rem;line-height:1;transition:font-size .28s}
+.q-header .question-title:not(.bonus-title) .q-badge:not(.q-locked-badge){font-size:1.05rem;padding:3px 10px;border-width:2px;border-radius:6px;transition:font-size .28s,padding .28s,border-radius .28s,border-width .28s}
+.q-header.is-stuck{padding-top:20px;padding-bottom:6px}
+.q-header.is-stuck :is(.question-title:not(.bonus-title),.bonus-title) .q-badge:not(.q-locked-badge){font-size:.9rem;padding:2px 8px;border-width:1px;border-radius:4px}
+/* Q1-4 shrink once pinned only on phones; tablet and desktop have room, so they keep their size. */
+@media (max-width:768px){
+  .q-header.is-stuck .question-title:not(.bonus-title){font-size:1.2rem}
+}
+/* v23.60 Q5 at rest is bigger than Q1-4 (it uses the empty space above the not-yet-shown ribbon) and eases down when pinned. v23.47 Q5 BONUS HEADER: "Q5" and its status badge are as big as Q1-4's, with the small "BONUS (0-4 x 5)" line under them and no gap, so the header is no taller than before. Pinned, Q5 eases down to the compact size like Q1-4 (on every width, since the extra line leaves less room). */
+.q-header .bonus-title{gap:0}
+.q-header .bonus-title .bonus-title-top{gap:10px;flex-wrap:nowrap}
+.q-header .bonus-title .bonus-title-top>span:first-child{font-size:1.9rem;line-height:1;transition:font-size .28s}
+.q-header .bonus-title .q-badge:not(.q-locked-badge){font-size:1.05rem;line-height:1;padding:3px 10px;border-width:2px;border-radius:6px;transition:font-size .28s,padding .28s,border-radius .28s,border-width .28s}
+.q-header .bonus-title .bonus-title-sub{font-size:max(12px,.72rem);line-height:1}
+.q-header.is-stuck .bonus-title .bonus-title-top>span:first-child{font-size:max(12px,1.05rem)}
+/* v23.96 On phones the pinned Q5 title, the pinned badges and the BONUS subtitle match the pinned Q1-4 title size (1.2rem) instead of staying about 12-17px. */
+@media (max-width:768px){
+  .q-header.is-stuck .bonus-title .bonus-title-top>span:first-child{font-size:1.2rem}
+  .q-header.is-stuck :is(.question-title:not(.bonus-title),.bonus-title) .q-badge:not(.q-locked-badge){font-size:1rem;padding:2px 9px}
+  .q-header.is-stuck .bonus-title .bonus-title-sub{font-size:.8rem}
+}
+@media (prefers-reduced-motion:reduce){.q-header,.q-header .q-badge{transition:none}}
+@media (prefers-reduced-motion:reduce){.q-round-tag{transition:none}}
+/* v23.41 ROUND RIBBON IN THE MODE COLOR (replaces the neutral inverse band): the band is filled with
+   the game mode's accent (--mode-accent, already tuned per theme x color-vision palette) with a
+   centered label and short rules either side, and the pinned header gets a matching underline.
+   --on-mode-accent is the label color: black on the light accents (every dark-theme accent and a
+   few light ones), white on the darker light-theme accents; each pair clears 4.5:1. */
+:root{--on-mode-accent:#000}
+[data-theme="light"][data-mode="theme"],[data-theme="light"][data-mode="rivals"],
+[data-theme="light"][data-cb="1"][data-mode="theme"],[data-theme="light"][data-cb="1"][data-mode="tune"],[data-theme="light"][data-cb="1"][data-mode="rivals"],
+[data-theme="light"][data-cb="2"][data-mode="regular"],[data-theme="light"][data-cb="2"][data-mode="theme"],[data-theme="light"][data-cb="2"][data-mode="rivals"]{--on-mode-accent:#fff}
+[data-theme="light"][data-cb="1"][data-mode="regular"],[data-theme="light"][data-cb="2"][data-mode="tune"]{--on-mode-accent:#000}
+/* v23.48 ROUND COLORS: the ribbon takes its round's hue (1 cyan, 2 magenta, 3 gold, 4 purple - the same
+   order as the round pills) instead of the game mode's accent; the pinned header's underline follows it.
+   Each --rt-bg / --rt-fg pair clears 4.5:1 for the 11px label, and every ribbon is >=3:1 against the
+   header fill (--bg-input), in dark and light, with and without the cb2 palette (cb1 keeps these hues).
+   cb2 swaps round 1 to green and round 3 to blue, as the .rl-1 / .rl-3 pills do. */
+.rt-1,:is(.q-header,.sw-header):has(.rt-1){--rt-bg:#00ffff;--rt-fg:#000}
+.rt-2,:is(.q-header,.sw-header):has(.rt-2){--rt-bg:#ff44aa;--rt-fg:#000}
+.rt-3,:is(.q-header,.sw-header):has(.rt-3){--rt-bg:#ffee00;--rt-fg:#000}
+.rt-4,:is(.q-header,.sw-header):has(.rt-4){--rt-bg:#b388ff;--rt-fg:#000}
+[data-theme="dark"][data-cb="2"] .rt-1,[data-theme="dark"][data-cb="2"] :is(.q-header,.sw-header):has(.rt-1){--rt-bg:#00cc88}
+[data-theme="dark"][data-cb="2"] .rt-3,[data-theme="dark"][data-cb="2"] :is(.q-header,.sw-header):has(.rt-3){--rt-bg:#8fb2f7}
+[data-theme="light"] .rt-1,[data-theme="light"] :is(.q-header,.sw-header):has(.rt-1){--rt-bg:#006688;--rt-fg:#fff}
+[data-theme="light"] .rt-2,[data-theme="light"] :is(.q-header,.sw-header):has(.rt-2){--rt-bg:#bb0055;--rt-fg:#fff}
+[data-theme="light"] .rt-3,[data-theme="light"] :is(.q-header,.sw-header):has(.rt-3){--rt-bg:#8a6200;--rt-fg:#fff}
+[data-theme="light"] .rt-4,[data-theme="light"] :is(.q-header,.sw-header):has(.rt-4){--rt-bg:#6d28c9;--rt-fg:#fff}
+[data-theme="light"][data-cb="2"] .rt-1,[data-theme="light"][data-cb="2"] :is(.q-header,.sw-header):has(.rt-1){--rt-bg:#008060}
+[data-theme="light"][data-cb="2"] .rt-3,[data-theme="light"][data-cb="2"] :is(.q-header,.sw-header):has(.rt-3){--rt-bg:#234690}
+.q-round-tag{background:var(--rt-bg,var(--mode-accent));color:var(--rt-fg,var(--on-mode-accent));justify-content:center;gap:10px}
+.q-round-tag::before,.q-round-tag::after{content:"";height:1px;width:22px;background:currentColor;opacity:.55;flex:none}
+.q-header.is-stuck,.sw-header.is-stuck{border-bottom-color:var(--rt-bg,var(--mode-accent))}
+
+.q-header.is-stuck{border-bottom-width:2px;padding-bottom:5px}
+
+/* v23.41 LOCKED QUESTION: dashed frame (an outline, so nothing shifts when it unlocks), diagonal
+   hatching on the header and body, grayscale answers, and a solid padlock badge. */
+.question-block.q-locked,.special-section.q-locked{position:relative;outline:2px dashed var(--text-muted);outline-offset:-2px;background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--text-primary) 9%,transparent) 9px 11px)}
+.question-block.q-locked .q-header,.special-section.q-locked .sw-header{background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--text-primary) 12%,transparent) 9px 11px)}
+.question-block.q-locked .team-answer,.question-block.q-locked .bonus-choice,.special-section.q-locked .special-wager-row>:not(.ta-name){filter:grayscale(1)}
+/* .85rem and tight padding keep the longest text ("SCORE R1 BONUS FIRST") no wider than the old outline badge, so the desktop header columns and the tablet header do not grow. */
+.q-badge.q-locked-badge{background:var(--text-primary);color:var(--bg-primary);border:2px solid var(--text-primary);font-weight:800;font-size:max(12px,.85rem);padding:2px 8px}
+.q-badge.q-locked-badge .icon-ui{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;stroke:currentColor;fill:none}
+
+.settings-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* v23.47 PRIZES: Event Details prize fields (1st-3rd always, more on request) and the gift line under a team's name in Final Results. */
+.prize-row{display:flex;align-items:flex-end;gap:6px}
+/* Gift-box colour per prize row (1st-5th, then the cycle repeats). Every value is >=4.5:1 (WCAG AA text, well past the 3:1 icon minimum) against --bg-card, -card-alt, -input and -hover in its theme; the ribbon/bow share the colour. */
+.prize-c1{--prize-tint:#f5c542}
+.prize-c2{--prize-tint:#5cb8ff}
+.prize-c3{--prize-tint:#4cd98a}
+.prize-c4{--prize-tint:#c3a2ff}
+.prize-c5{--prize-tint:#ff8a7a}
+[data-theme="light"] .prize-c1{--prize-tint:#7d5900}
+[data-theme="light"] .prize-c2{--prize-tint:#0a5cb0}
+[data-theme="light"] .prize-c3{--prize-tint:#14733d}
+[data-theme="light"] .prize-c4{--prize-tint:#7335c9}
+[data-theme="light"] .prize-c5{--prize-tint:#b8321f}
+.prize-row .icon-gift,.fr-prize[class*="prize-c"] .icon-gift,.cp-excluded-prize[class*="prize-c"] .icon-gift{--icon-tint:var(--prize-tint);--icon-tint-2:var(--prize-tint)}
+.prize-row .field{flex:1;min-width:0}
+.prize-remove{flex:none;min-width:44px;min-height:44px}
+.prize-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fr-prize{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:max(12px,.78rem);font-weight:600;color:var(--text-secondary);line-height:1.2}
+.fr-prize .icon-ui,.fr-prize .icon-emoji{flex:none;width:1.1em;height:1.1em;font-size:1em}
+.prize-row .field label .icon-ui,.prize-row .field label .icon-emoji{width:1.1em;height:1.1em;vertical-align:-.15em}
+.cp-excluded-prize{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--text-secondary);font-size:max(12px,.85em);font-weight:600}
+.cp-excluded-prize .icon-ui,.cp-excluded-prize .icon-emoji{width:1.1em;height:1.1em;font-size:1em}
+@media (min-width:601px){.final-table{margin-inline:auto}}
+/* Bonus Item and prize entry fields: a short phrase fits in ~21rem; full-width inputs look stretched on tablet/desktop. */
+@media (min-width:601px){
+  .meta-grid .field:has(>input[aria-label="Bonus Item description"]),.meta-grid .field:has(>.staff-names-input),.prize-row .field{max-width:21rem}
+  .prize-row{justify-content:flex-start}
+}
+/* Craft draw's excluded list: rank, name and prize share columns across rows so the prizes line up vertically. */
+.cp-excluded-list{display:grid;grid-template-columns:auto auto 1fr;column-gap:8px}
+.cp-excluded-list li{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center}
+.cp-excluded-prize{margin-left:0}
+/* Phones: the prize drops under the team name (name column), instead of squeezing beside it. */
+@media (max-width:600px){
+  .cp-excluded-list{grid-template-columns:auto 1fr}
+  .cp-excluded-list .cp-excluded-prize{grid-column:2;justify-self:start}
+}
+/* Final Results prizes sit in a bordered pill so they stand out from the team name above. */
+.fr-prize{align-self:flex-start;width:fit-content;margin-top:4px;padding:2px 8px 2px 6px;border:1px solid var(--text-secondary);border-radius:999px;background:var(--bg-input);color:var(--text-primary)}
+/* Scores before a wager (tablet/desktop): the table is only as wide as the longest team name plus its score,
+   centered in the block, so the score sits close to the name instead of far out under the Sort button. */
+@media (min-width:601px){
+  .standings-table{width:fit-content;margin-inline:auto}
+  .standings-table th:first-child,.standings-table td.standings-name{width:auto;padding-right:1.25rem}
+}
+/* Team Report header: prize(s) the team won, as pills under the rank line. */
+.audit-head .aud-prizes{display:flex;flex-wrap:wrap;gap:4px 6px;text-transform:none;letter-spacing:0;font-family:var(--font-body)}
+.audit-head .aud-prizes .fr-prize{margin-top:2px}
+/* Tablet/desktop: larger timer digits in the same box height (24px text + 10px padding before; 29.6px + 4px now, ~42px either way). */
+@media (min-width:601px){
+  .qtimer-display{font-size:1.85rem;padding-block:2px}
+}
+/* Score sidebar: the CB Prize pill sits on its own line under the team name so a narrow sidebar never cuts it off. */
+.sr-name .cb-tag{display:table;margin:2px 0 0}
+/* Pinned question header: it reaches over the block's own side borders (6px stripe on the left, 1px on the
+   right) with square top corners, so no vertical line runs up beside the ribbon. The
+   padding gives back what the negative margins take, so nothing shifts when the header pins. */
+.question-block>.q-header.is-stuck{margin-inline:-6px -1px;padding-inline:10px;padding-bottom:7px;border-style:solid;border-width:0 1px 0 6px;border-left-color:inherit;border-right-color:inherit;box-shadow:inset 0 -2px 0 var(--rt-bg,var(--mode-accent))}
+/* overflow:hidden would clip the header to the padding box, leaving the side borders showing, so while a header is pinned the block clips with overflow:clip and a 6px margin instead (the header reaches over the borders). */
+.question-block:has(>.q-header.is-stuck){overflow:clip;overflow-clip-margin:6px}
+/* Layout containment: opening or closing one question no longer re-lays out every other question's rows
+   (measured 3x faster on a 100-team roster). */
+.question-block{contain:layout style}
+/* The Q5 bonus question block (rounds 1 and 3) has square top corners, matching the square ribbon above it. */
+.question-block:has(>.q-header .bonus-title){border-top-left-radius:0;border-top-right-radius:0}
+/* No transition on the side borders, margins or radii that appear when a header pins: animating them from their defaults (white-ish currentColor, 0 width) flashed vertical white lines at both edges. */
+.question-block>.q-header{transition:background-color .18s ease,color .18s ease,opacity .18s ease,border-bottom-color .18s ease,box-shadow .18s ease,padding .28s}
+/* Advanced Settings: a one-line description under each setting's name. */
+.settings-row-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 0}
+.settings-desc{font-size:max(12px,.72rem);line-height:1.25;color:var(--text-muted);text-transform:none;letter-spacing:0;font-weight:400}
+/* Vertical tablet: the A-Z / Z-A icon on the Teams header (and question sort rows) was small beside its 40px button; make it nearly fill it. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:601px) and (max-width:1100px){
+  .q-alpha-btn:not(.team-guess-btn) .icon-ui{width:2.2em;height:2.2em}
+}
+.settings-row[hidden]{display:none}
+
+/* Red-green Color Vision mode (data-cb="1") for the few red/green values that are written as plain
+   colors in a rule instead of a token. Guarded by tests/color-vision-red-green.test.js. */
+[data-theme="dark"][data-cb="1"] :is(.ta-pts,.bonus-pts).pts-pos{color:#66b8ff}
+[data-theme="dark"][data-cb="1"] :is(.ta-pts,.bonus-pts):is(.pts-neg,.pts-nil,.submitted-zero){color:#ff9a1f}
+[data-theme="light"][data-cb="1"] .settings-x-btn,[data-theme="light"][data-cb="1"] .resume-banner-close,[data-theme="light"][data-cb="1"] .audit-close,[data-theme="light"][data-cb="1"] .remove-team button{color:#6d3600}
+[data-theme="light"][data-cb="1"] .settings-x-btn:hover,[data-theme="light"][data-cb="1"] .resume-banner-close:hover,[data-theme="light"][data-cb="1"] .audit-close:hover,[data-theme="light"][data-cb="1"] .remove-team button:hover{background:#ffe1bf}
+[data-theme="light"][data-cb="1"] .remove-team button:not(.pause-team):hover,[data-theme="light"][data-cb="1"] :is(.settings-x-btn,.audit-close,.resume-banner-close):hover{background:#ffcf99;color:#6d3600}
+[data-cb="1"] .prize-c3{--prize-tint:#2ee6d6}
+[data-cb="1"] .prize-c5{--prize-tint:#ff77c8}
+[data-theme="light"][data-cb="1"] .prize-c3{--prize-tint:#00706a}
+[data-theme="light"][data-cb="1"] .prize-c5{--prize-tint:#b0006a}

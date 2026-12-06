@@ -2,6 +2,116 @@
 
 All notable changes to the Scorekeeper FAQ site are documented here.
 
+## [1.119] - 5 Dec 2026
+
+### Changed
+
+- Unlock Next Question screenshot and text now show the drop-down instead of a button you tap to cycle.
+
+## [1.118] - 5 Dec 2026
+
+### Changed
+
+- The FAQ calls the app "Scorekeeper: AutoScore" in the page title, descriptions, intro, back link, "What is it for?" question, home-screen tip and screenshot descriptions.
+
+## [1.117] - 5 Dec 2026
+
+### Changed
+
+- Moved "Why can't I score a question?", "A team left or never answers" and "Use the Sort button to find who still hasn't answered" into Scoring Rounds.
+
+### Removed
+
+- The "Craft Prize Eligible List" entry in Tips and Tricks, and its two unused sprite icons.
+
+## [1.116] - 5 Dec 2026
+
+### Changed
+
+- Retook Event Details, tutorial spotlight, Settings panel and theme screenshots (dark and light) now that the Event Details section pills are colored.
+
+## [1.115] - 5 Dec 2026
+
+### Changed
+
+- Event Details section text no longer mentions a Required header (the header was removed).
+
+### Added
+
+- New entry "Can I save my team names to a file, or load a list of names I already have?" in Import from a Saved Game, with a Saved team names dialog screenshot (dark and light). Retook the Settings panel and other app screenshots for v23.71.
+
+## [1.114] - 5 Dec 2026
+
+### Changed
+
+- Retook Event Details, tutorial spotlight, Settings panel and theme screenshots (dark and light) now that the Event Details section headers are pills and "(but helpful)" is gone.
+
+## [1.113] - 5 Dec 2026
+
+### Changed
+
+- Event Details section describes one card with Required, Craft Partner, Game Extras and Prizes sections again, instead of two cards. Retook Event Details, tutorial spotlight, Settings panel and theme screenshots (dark and light).
+
+## [1.112] - 5 Dec 2026
+
+### Changed
+
+- Event Details section now covers the two cards (Event Details, Required, and Event Details: Optional, but helpful). Craft Partner field renamed Partner Name, Prizes note moved under its heading. Retook Event Details, tutorial spotlight, Settings panel and theme screenshots (dark and light).
+
+## [1.111] - 5 Dec 2026
+
+### Changed
+
+- Retook the remaining example-game screenshots (Teams list, Beer Round, Crowd-Wisdom percentage, Unlock Next Question, locked question and toast, timer steppers, Scores sheet menu and replace prompt, mobile dock, Game Confirmation, Clear prompt, Craft Prize drumroll, manual drumroll, sound test, Settings panel, row density and zebra shots, Save/Load toolbar, resume banner and the theme pair), dark and light where the FAQ has both. Image sizes in the page are updated.
+
+## [1.110] - 5 Dec 2026
+
+### Changed
+
+- Retook the Advanced Settings (now with a description under each setting), Craft Prize (choose and pre-draw), Sort buttons, Halftime wager and Round scoring screenshots, dark and light, from the example game.
+- Craft Prize Eligible List answer notes the button is hidden for now.
+
+## [1.109] - 5 Dec 2026
+
+### Changed
+
+- Prize answer covers the pill, the five gift-box colors and the beer icon for CB Prize; Team Report answer covers the game date and prize; the pinned-header answer describes the colored round ribbon; the scores-before-wager and CB Prize text note the new layouts; the prize example is "$25 gift card".
+- Retook the Event Details, Final Results, Craft Prize winner, Team Report, Scores sidebar, Before-wager scores and Question timer screenshots, dark and light.
+
+## [1.108] - 5 Dec 2026
+
+### Added
+
+- Event Details answer lists the new prize fields, and a new answer "How do I list prizes for the winners?" explains 1st-3rd place prizes, Add prize (up to 10), the gift line under a team's name in Final Results, the CB Prize line, the Craft Prize "Excluded from the draw" list, and importing prizes from a saved game. The field-limit list adds Each prize (40). The import answer lists Prizes.
+
+### Changed
+
+- Retook the Event Details, Final Results, Craft Prize (before and after the draw) and tutorial spotlight screenshots, dark and light (the tour is now 41 steps).
+
+## [1.107] - 5 Dec 2026
+
+### Changed
+
+- "Why can't I score a question?" now shows the message you get when you tap a locked question (how many more teams it needs, and the tip to pause a team that left), with a screenshot in dark and light.
+- Retook the tutorial spotlight screenshot (the tour is now 40 steps).
+
+## [1.106] - 5 Dec 2026
+
+### Changed
+
+- Unlock Next Question now defaults to All but 3. The answer lists all four options, and "Why can't I score a question?" explains the padlock look.
+- New answer on pausing a team that left or never answers so the lock stops waiting on it, with a screenshot of a locked question.
+- Retook the screenshots with the new header ribbon and lock look (dark and light).
+
+## [1.105] - 1 Dec 2026
+
+### Changed
+
+- Rewrote the FAQ in a more casual voice for a bar trivia crowd, with plainer wording and fewer fragments.
+- Fixed the Score Guess answer: scoring stays locked until every active team has a guess (it said you could score without one).
+- Explained what wagers and Diff actually are, with a worked Diff example, and spelled out what the NJCB card is.
+- Added the missing Theme Name length limit (40), explained Q5 scoring (5 points a part, up to 20), and noted that a team with no guess ranks below tied teams that made one.
+
 ## [1.104] - 30 Nov 2026
 
 ### Changed

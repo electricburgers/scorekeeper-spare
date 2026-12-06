@@ -33,13 +33,15 @@ comparison it exists to make.
 
 | File | What to capture | Used in |
 |---|---|---|
-| `event-details.webp` | The Event Details section, expanded, fully filled in (Date, Quiz ID, Host Name, Location, Craft Partner, Partner Town, Bonus Item, Restaurant Staff). | Event Details |
+| `event-details.webp` | The single Event Details card with Date, Quiz ID, Host Name and Location, then the Craft Partner, Game Extras and Prizes sections (Partner Name, Partner Town, Bonus Item, Restaurant Staff, Prizes), sample game loaded. Dark + light. | Event Details |
 | `teams-list.webp` | A few rows of the Teams section — name field, the CB +3 / Bonus +5 checkboxes, the Score Guess field, with the grey trash-can delete button on the left of each row and the rounded-rectangle pause button on the right. | Teams |
 | `round-scoring.webp` | One round expanded, with a mix of green (correct), red (incorrect), and idle wager buttons across a few teams/questions. | Scoring Rounds |
 | `beer-round.webp` | A bonus (Q5) question where every team is marked correct, showing the gold wash and the 🍺 Beer Round! badge. The standalone "Everyone got it right!" banner was removed in app v18.57 — the badge and the gold block are the whole treatment now. Round 3's Q5 in the sample game is one; otherwise mark a question correct for every team by hand. | Scoring Rounds |
 | `sort-buttons.webp` | Close-up of a single question's header showing the badge and the Unanswered sort button on one row (the header pins as one piece). | Tips & Tricks |
 | `crowd-wisdom-percentage.webp` | Close-up of a single question's header with Advanced Settings → Crowd-Wisdom Percentage on: the Unanswered sort button, with the correct/incorrect counts as a line of text under them. | Tips & Tricks |
-| `unlock-next-question.webp` | Scoring group of Advanced Settings with Unlock Next Question set to 2 teams. | Advanced Settings |
+| `unlock-next-question.webp` | Scoring group of Advanced Settings with the Unlock Next Question drop-down at its default, All but 3. | Advanced Settings |
+| `locked-toast.webp` | 700x620 phone-ish window: tap a score button on a locked Q4 (R1 mid-round fixture, Q3 scored by 2 of 8 teams) and capture while the bottom message is showing. Dark + light. | Why can't I score a question? |
+| `locked-question.webp` | A locked Q4 (R1 mid-round fixture, 6 teams): padlock badge, dashed frame, hatching, grayed answers, with Q3 above it. Dark + light. | Pausing teams / the lock |
 | `question-timer.webp` | The desktop-sidebar question timer mid-countdown: large digits, with the rectangular Pause and Reset buttons (same 3rem x 2.5rem rectangle docked or deployed). | Question Timer |
 | `timer-stepper-buttons.webp` | The question timer with the −30/+30 stepper buttons visible (Advanced Settings → Timer Stepper Buttons on), same rectangular Pause/Reset buttons. | Tips & Tricks |
 | `halftime-wager.webp` | The Halftime Wager card header (Q5 name, DONE badge, bonus description, Unanswered sort button) and the first team rows — wager amount field plus the correct/incorrect toggle. | Halftime & Final Wager |
@@ -59,6 +61,7 @@ comparison it exists to make.
 | `pdf-export.webp` | The downloaded PDF scoresheet — same header plus full standings. | Exporting |
 | `jd-upload-form.webp` | The Game Confirmation page, opened in its own browser tab. | Exporting |
 | `sound-test-buttons.webp` | The Craft Prize Drawing's Test Sounds bar — the square Roll / Fade out / Crash / Horn buttons (Advanced Settings → Manual Drumroll Control **and** Sound Test Buttons both on). | Tips & Tricks |
+| `team-names-dialog.webp` | The Saved team names dialog (Settings → Advanced Settings → Saved Team Names → Manage) with the sample game's names saved: the Import from past games, A-Z, Export names and Import names buttons and the list. Dark + light. | Import from a Saved Game |
 | `settings-panel.webp` | The main Settings panel open (gear icon): Game Mode, Theme, Font size, Color Vision, Import info from prev. games, Sample Data, Backups, Help, App Preferences, and the collapsed Advanced Settings toggle. | Getting Started |
 | `tutorial-spotlight.webp` | Mid-tour: the dimmed spotlight overlay around a highlighted control, with the callout box (step text, "Step X of Y", Back/Next, Skip Tutorial) visible. | Interactive Tutorial |
 | `advanced-settings.webp` | Advanced Settings expanded: the Display, Scoring, Timer, Craft Prize and Tools groups, with Manual Drumroll Control on so Drumroll Crossfade and Sound Test Buttons show. | Tips & Tricks |
