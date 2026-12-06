@@ -72,8 +72,8 @@ const FIELD_MAX = {
   locale: 35,
 };
 const LOCK_BADGE_SVG = '<svg class="icon-ui" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const APP_VERSION = "v23.104"; // #Version Number — bump this manually when you release a new build
-const APP_VERSION_DATE = "Dec 6, 2026 6:51 AM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
+const APP_VERSION = "v23.105"; // #Version Number — bump this manually when you release a new build
+const APP_VERSION_DATE = "Dec 6, 2026 4:38 PM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
 // version.json (repo root) mirrors these two — see checkForUpdate() below for why, and bump it
 // in the same commit as these two or the update-available check starts lying: it'd either miss
 // a real new release (version.json still saying the old version) or nag a host running the
@@ -2291,7 +2291,9 @@ function renderWQ(ri, qi) {
       lastAction.beerRound &&
       !isFlash;
     let ptsHtml;
-    if (hasW && hasR) {
+    const noAns = ans.noAnswer === true;
+    if (noAns) ptsHtml = `<span class="ta-pts pts-nil">0</span>`;
+    else if (hasW && hasR) {
       const p = answerPoints(ans);
       ptsHtml =
         p > 0
@@ -2302,14 +2304,18 @@ function renderWQ(ri, qi) {
     let rowCls = "team-answer";
     if (isBeerFlash) rowCls += " beer-flash";
     else if (isFlash) rowCls += " flash";
+    const taKey = "q-" + ri + "-" + qi + "-" + ti;
+    const menuOpen = taMenuKey === taKey;
+    if (menuOpen) rowCls += " ta-menu-open";
 
-    h += `<div class="${rowCls}" data-ta="${ri}-${qi}-${ti}"><span class="ta-name ta-name-clickable" role="button" tabindex="0" title="${esc(t.name || "Team " + (ti + 1))} — ${tapWord()} to view team report" onclick="openAudit(${ti})">${esc(t.name || "T" + (ti + 1))}</span><div class="ta-wagers">`;
-    if (rivals)
+    h += `<div class="${rowCls}" data-ta="${ri}-${qi}-${ti}">${taNameHtml(taKey, ti)}<div class="ta-wagers">`;
+    if (noAns) h += taNoAnswerHtml();
+    else if (rivals)
       RIVALS_PLACES.forEach((pl) => {
         const on = ans.place === pl.place;
         h += `<button class="wager-btn place-btn${on ? " selected" : ""}${pl.place === 0 ? " place-other" : ""}" aria-pressed="${on}" aria-label="${pl.name}, ${RIVALS_PLACE_POINTS[pl.place]} points" onclick="setPlace(${ri},${qi},${ti},${pl.place})"${locked ? ' aria-disabled="true"' : ""}>${pl.label}<span class="place-pts">${RIVALS_PLACE_POINTS[pl.place]}</span>${on ? (pl.place === 0 ? `<span class="wager-badge bg-incorrect">${ICON_INCORRECT}</span>` : `<span class="wager-badge bg-correct">${CORRECT_BADGE_SVG}</span>`) : ""}</button>`;
       });
-    wagers.forEach((w) => {
+    (noAns ? [] : wagers).forEach((w) => {
       const isSel = sel === w,
         isUsed = !isSel && uw.some((u) => u.wager === w && u.qi !== qi);
       let cls = "wager-btn",
@@ -2323,7 +2329,7 @@ function renderWQ(ri, qi) {
       } else if (isUsed) cls += " used";
       h += `<button class="${cls}" onclick="cycleW(${ri},${qi},${ti},${w})" ${isUsed ? "disabled" : locked ? 'aria-disabled="true"' : ""}>${w}${badge}</button>`;
     });
-    h += `</div>${ptsHtml}</div>`;
+    h += `</div>${ptsHtml}${menuOpen ? taMenuHtml(ti, noAns, ans.wager !== undefined || ans.place !== undefined, `toggleNoAnswer(${ri},${qi},${ti})`) : ""}</div>`;
   });
   // Banter lives inside .q-body (not after it) so collapsing the question via CSS
   // (.q-collapsed .q-body{display:none}) hides the banter along with the rest of
@@ -2446,6 +2452,9 @@ function renderBQ(ri) {
     const v = gameState.rounds[ri].bonus[ti];
     const submitted = v != null;
     const c = submitted ? v : 0;
+    const noAns = submitted && v === 0 && (gameState.rounds[ri].bonusNone || {})[ti] === true;
+    const taKey = "bq-" + ri + "-" + ti;
+    const menuOpen = taMenuKey === taKey;
     let ptsHtml;
     if (!submitted) ptsHtml = `<span class="bonus-pts pts-zero">\u2014</span>`;
     else if (c > 0)
@@ -2470,9 +2479,9 @@ function renderBQ(ri) {
         return `<button class="${cls}" onclick="setB(${ri},${ti},${k})" title="${k} correct \u2014 +${k * 5} pts \u2014 ${tapWord()} again to unselect">${k}${cbadge}</button>`;
       })
       .join("");
-    h += `<div class="bonus-row${submitted ? " is-submitted" : ""}" data-ta="bq-${ri}-${ti}"><span class="ta-name ta-name-clickable" role="button" tabindex="0" title="${esc(t.name || "Team " + (ti + 1))} \u2014 ${tapWord()} to view team report" onclick="openAudit(${ti})">${esc(t.name || "T" + (ti + 1))}</span>
-      <div class="bonus-right"><div class="bonus-choice">${choices}</div>
-      ${ptsHtml}</div></div>`;
+    h += `<div class="bonus-row${submitted ? " is-submitted" : ""}${menuOpen ? " ta-menu-open" : ""}" data-ta="bq-${ri}-${ti}">${taNameHtml(taKey, ti)}
+      <div class="bonus-right"><div class="bonus-choice">${noAns ? taNoAnswerHtml() : choices}</div>
+      ${ptsHtml}</div>${menuOpen ? taMenuHtml(ti, noAns, submitted && !noAns, `toggleNoAnswerBonus(${ri},${ti})`) : ""}</div>`;
   });
   // Only a Beer Round gets banter here — "next question" doesn't fit since a bonus question
   // is immediately followed by a new round, not another question.
@@ -2543,9 +2552,13 @@ function renderSpecialWager(type) {
     const t = gameState.teams[ti];
     if (t.paused) return;
     const d = data[ti] || {};
+    const noAns = d.noAnswer === true;
+    const taKey = "sw-" + type + "-" + ti;
+    const menuOpen = taMenuKey === taKey;
     const w = d.wager != null && d.wager !== "" ? +d.wager : null;
     let pts = `<span class="ta-pts pts-zero">\u2014</span>`;
-    if (w != null && d.correct != null) {
+    if (noAns) pts = `<span class="ta-pts pts-nil">0</span>`;
+    else if (w != null && d.correct != null) {
       const p = d.correct ? w : -w;
       pts = `<span class="ta-pts ${p > 0 ? "pts-pos" : p < 0 ? "pts-neg" : "pts-nil"}">${p > 0 ? "+" : ""}${p}</span>`;
     }
@@ -2554,14 +2567,19 @@ function renderSpecialWager(type) {
       selOpts += `<option value="${n}"${w === n ? " selected" : ""}>${n}</option>`;
     }
     const selectHtml = `<select class="sw-select" aria-label="Wager amount (1\u2013${max})" onchange="${wSet}(${ti},this.value)">${selOpts}</select>`;
-    h += `<div class="special-wager-row" data-ta="${type}-${ti}">
-      <span class="ta-name ta-name-clickable" role="button" tabindex="0" title="${esc(t.name || "Team " + (ti + 1))} \u2014 ${tapWord()} to view team report" onclick="openAudit(${ti})">${esc(t.name || "T" + (ti + 1))}</span>
-      ${selectHtml}
-      <div class="ta-result">
+    h += `<div class="special-wager-row${menuOpen ? " ta-menu-open" : ""}" data-ta="${type}-${ti}">
+      ${taNameHtml(taKey, ti)}
+      ${noAns ? taNoAnswerHtml() : selectHtml}
+      ${
+        noAns
+          ? ""
+          : `<div class="ta-result">
         <button class="result-btn ${d.correct === true ? "correct-sel" : ""}" onclick="${cSet}(${ti},true)" aria-label="Mark correct">${ICON_MARK_CORRECT}${d.correct === true ? `<span class="wager-badge bg-correct">${CORRECT_BADGE_SVG}</span>` : ""}</button>
         <button class="result-btn ${d.correct === false ? "incorrect-sel" : ""}" onclick="${cSet}(${ti},false)" aria-label="Mark incorrect">${ICON_MARK_INCORRECT}${d.correct === false ? `<span class="wager-badge bg-incorrect">${ICON_INCORRECT}</span>` : ""}</button>
-      </div>
+      </div>`
+      }
       ${pts}
+      ${menuOpen ? taMenuHtml(ti, noAns, w != null, `toggleNoAnswerSpecial('${type}',${ti})`) : ""}
     </div>`;
   });
   // Only a Beer Round gets banter here — "next question" doesn't fit since this wager is
@@ -3090,6 +3108,88 @@ function clearAfterExport() {
 }
 
 // ============================================================================
+// SECTION: NO ANSWER (v23.105): tap a team's name on a question row to open an inline menu with
+// Team Report and No answer. No answer scores 0 with no wager, counts as a response for the Unlock
+// Next Question gate, and shows as a dash instead of a wrong mark. It is stored as { noAnswer: true }
+// in a Q1-4 slot or a wager store; a Bonus (a plain 0-4 number) is stored as 0 plus
+// rounds[ri].bonusNone[ti] = true. Scoring a team normally replaces it.
+// ============================================================================
+let taMenuKey = null;
+function taNameHtml(key, ti) {
+  const t = gameState.teams[ti];
+  const label = esc(t.name || "Team " + (ti + 1));
+  return `<span class="ta-name ta-name-clickable" role="button" tabindex="0" data-tak="${key}" aria-expanded="${taMenuKey === key}" title="${label} — ${tapWord()} for team options" onclick="toggleTaMenu('${key}')">${esc(t.name || "T" + (ti + 1))}</span>`;
+}
+function taNoAnswerHtml() {
+  return `<span class="ta-noanswer" title="No answer: 0 points, no wager"><span aria-hidden="true">—</span> No answer</span>`;
+}
+function taMenuHtml(ti, isNo, hasScore, toggleCall) {
+  const name = esc(gameState.teams[ti].name || "Team " + (ti + 1));
+  const label = isNo ? "Clear no answer" : hasScore ? "No answer (replaces score)" : "No answer";
+  return `<div class="sr-menu ta-menu" role="group" aria-label="Options for ${name}">
+    <button type="button" class="btn sr-menu-btn" onclick="openAuditFromTaMenu(${ti})">Team Report</button>
+    <button type="button" class="btn sr-menu-btn" onclick="${toggleCall}">${label}</button>
+  </div>`;
+}
+function toggleTaMenu(key) {
+  taMenuKey = taMenuKey === key ? null : key;
+  renderAll();
+  if (taMenuKey) document.querySelector(`[data-tak="${key}"]`)?.focus({ preventScroll: true });
+}
+function closeTaMenu() {
+  if (taMenuKey === null) return;
+  const key = taMenuKey;
+  taMenuKey = null;
+  renderAll();
+  document.querySelector(`[data-tak="${key}"]`)?.focus({ preventScroll: true });
+}
+function openAuditFromTaMenu(ti) {
+  taMenuKey = null;
+  renderAll();
+  openAudit(ti);
+}
+function finishNoAnswer(ri, ti, label, now) {
+  taMenuKey = null;
+  announce(`${teamLabel(ti)}, ${label} ${now ? "marked no answer, 0 points" : "no answer cleared"}. Total ${grandTotal(ti)}`);
+  gameState.gameStarted = true;
+  autosave();
+  renderAll();
+}
+function toggleNoAnswer(ri, qi, ti) {
+  if (!canScore()) return;
+  if (questionLocked(ri, qi)) return showToast(questionLockedMessage(ri, qi));
+  const q = gameState.rounds[ri].questions[qi];
+  const now = !(q[ti] && q[ti].noAnswer);
+  if (now) q[ti] = { noAnswer: true };
+  else delete q[ti];
+  finishNoAnswer(ri, ti, `round ${ri + 1} question ${qi + 1}`, now);
+}
+function toggleNoAnswerBonus(ri, ti) {
+  if (!canScore()) return;
+  if (bonusLocked(ri)) return showToast(bonusLockedMessage(ri));
+  const r = gameState.rounds[ri];
+  if (!r.bonusNone) r.bonusNone = {};
+  const now = !(r.bonus[ti] === 0 && r.bonusNone[ti] === true);
+  if (now) {
+    r.bonus[ti] = 0;
+    r.bonusNone[ti] = true;
+  } else {
+    delete r.bonus[ti];
+    delete r.bonusNone[ti];
+  }
+  finishNoAnswer(ri, ti, `round ${ri + 1} bonus`, now);
+}
+function toggleNoAnswerSpecial(type, ti) {
+  if (!canScore()) return;
+  if (specialLocked(type)) return showToast(bonusLockedMessage(roundWagerTypeIndex(type)));
+  const store = wagerStore(type);
+  const now = !(store[ti] && store[ti].noAnswer);
+  if (now) store[ti] = { noAnswer: true };
+  else delete store[ti];
+  finishNoAnswer(roundWagerTypeIndex(type), ti, "wager question", now);
+}
+
+// ============================================================================
 // SECTION: SCORE-CHANGING ACTIONS: the functions your clicks end up in
 // cycleW cycles a team's wager button (unscored -> correct -> incorrect -> cleared); markAll does the whole table at once; adjPts is a manual +/- fix.
 // ============================================================================
@@ -3097,7 +3197,8 @@ function cycleW(ri, qi, ti, w) {
   if (!canScore()) return;
   if (questionLocked(ri, qi)) return showToast(questionLockedMessage(ri, qi));
   const q = gameState.rounds[ri].questions[qi];
-  const a = q[ti] || {};
+  let a = q[ti] || {};
+  if (a.noAnswer) a = {};
   if (a.wager === w) {
     // same wager re-clicked: correct -> incorrect -> fully cleared (remove the slot entirely)
     if (a.correct === true) a.correct = false;
@@ -3240,6 +3341,7 @@ function canScore() {
 function setB(ri, ti, v) {
   if (!canScore()) return;
   if (bonusLocked(ri)) return showToast(bonusLockedMessage(ri));
+  if (gameState.rounds[ri].bonusNone) delete gameState.rounds[ri].bonusNone[ti];
   const cur = gameState.rounds[ri].bonus[ti];
   if (cur === v) {
     delete gameState.rounds[ri].bonus[ti];
@@ -3256,6 +3358,7 @@ function setB(ri, ti, v) {
 }
 function clearB(ri, ti) {
   delete gameState.rounds[ri].bonus[ti];
+  if (gameState.rounds[ri].bonusNone) delete gameState.rounds[ri].bonusNone[ti];
   autosave();
   renderAll();
 }
@@ -3267,6 +3370,7 @@ function setHW(ti, v) {
   if (!canScore()) return;
   if (specialLocked("halftime")) return showToast(bonusLockedMessage(roundWagerTypeIndex("halftime")));
   if (!gameState.halftime[ti]) gameState.halftime[ti] = {};
+  delete gameState.halftime[ti].noAnswer;
   if (("" + v).trim() === "") {
     delete gameState.halftime[ti].wager;
   } else {
@@ -3293,6 +3397,7 @@ function setW1(ti, v) {
   if (!canScore()) return;
   if (specialLocked("wager1")) return showToast(bonusLockedMessage(roundWagerTypeIndex("wager1")));
   if (!gameState.wager1[ti]) gameState.wager1[ti] = {};
+  delete gameState.wager1[ti].noAnswer;
   if (("" + v).trim() === "") {
     delete gameState.wager1[ti].wager;
   } else {
@@ -3318,6 +3423,7 @@ function setW3(ti, v) {
   if (!canScore()) return;
   if (specialLocked("wager3")) return showToast(bonusLockedMessage(roundWagerTypeIndex("wager3")));
   if (!gameState.wager3[ti]) gameState.wager3[ti] = {};
+  delete gameState.wager3[ti].noAnswer;
   if (("" + v).trim() === "") {
     delete gameState.wager3[ti].wager;
   } else {
@@ -3342,6 +3448,7 @@ function setFW(ti, v) {
   if (!canScore()) return;
   if (specialLocked("final")) return showToast(bonusLockedMessage(roundWagerTypeIndex("final")));
   if (!gameState.finalWager[ti]) gameState.finalWager[ti] = {};
+  delete gameState.finalWager[ti].noAnswer;
   if (("" + v).trim() === "") {
     delete gameState.finalWager[ti].wager;
   } else {
@@ -3364,6 +3471,7 @@ function setFC(ti, v) {
   renderAll();
 }
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && taMenuKey !== null) closeTaMenu();
   if (
     e.key === "Escape" &&
     document.getElementById("confirmOverlay").classList.contains("show")

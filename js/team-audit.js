@@ -101,7 +101,7 @@ function auditOverallStats(ti) {
     }
     if (hasBonusQ(ri)) {
       const v = gameState.rounds[ri].bonus[ti];
-      if (v != null) {
+      if (v != null && !(v === 0 && (gameState.rounds[ri].bonusNone || {})[ti] === true)) {
         correct += v;
         incorrect += 4 - v;
       }
@@ -137,6 +137,7 @@ function auditQLine(ri, qi, ti) {
       : `<span class="aud-res aud-wrong">${ICON_AUDIT_WRONG} not in top 3</span>`;
     return `<div class="aud-line"><span class="aud-q">Q${qi + 1}</span><span class="aud-wager">${label}</span>${res}<span class="aud-p ${p ? "pos" : "zero"}">${p ? "+" + p : "0"}</span></div>`;
   }
+  if (a.noAnswer) return `<div class="aud-line"><span class="aud-q">Q${qi + 1}</span><span class="aud-wager">\u2014</span><span class="aud-res aud-noans">no answer</span><span class="aud-p zero">0</span></div>`;
   const hasW = a.wager !== undefined,
     hasR = a.correct !== undefined;
   let res, pts, pcls;
@@ -184,7 +185,11 @@ function buildAudit(ti) {
     if (hasBonusQ(ri)) {
       const v = gameState.rounds[ri].bonus[ti];
       let res, pts, pcls;
-      if (v == null) {
+      if (v === 0 && (gameState.rounds[ri].bonusNone || {})[ti] === true) {
+        res = '<span class="aud-res aud-noans">no answer</span>';
+        pts = "0";
+        pcls = "zero";
+      } else if (v == null) {
         res = '<span class="aud-res aud-none">not marked</span>';
         pts = "\u2014";
         pcls = "none";
@@ -208,7 +213,11 @@ function buildAudit(ti) {
     const w =
       data && data.wager != null && data.wager !== "" ? +data.wager : null;
     let res, pts, pcls;
-    if (w == null) {
+    if (data && data.noAnswer) {
+      res = '<span class="aud-res aud-noans">no answer</span>';
+      pts = "0";
+      pcls = "zero";
+    } else if (w == null) {
       res = '<span class="aud-res aud-none">no wager placed</span>';
       pts = "\u2014";
       pcls = "none";

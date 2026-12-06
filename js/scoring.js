@@ -436,7 +436,7 @@ function prevRoundBonusCount(ri) {
   let n = 0;
   for (const k in store) {
     const v = store[k];
-    if (v && typeof v === "object" ? v.wager != null && v.wager !== "" && v.correct != null : v != null) n++;
+    if (v && typeof v === "object" ? v.noAnswer === true || (v.wager != null && v.wager !== "" && v.correct != null) : v != null) n++;
   }
   return n;
 }
