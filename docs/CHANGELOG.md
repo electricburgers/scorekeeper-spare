@@ -17,11 +17,6 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
-## v23.105 - 2026-12-06
-
-- **No answer.** Tap a team's name on any question row (Q1-4, the Bonus, or a wager question) to open an inline menu with Team Report and No answer. No answer scores 0 with no wager, counts as a response so the next question can unlock when a few teams sit one out, and shows as a dash (and "no answer" in the Team Report) instead of a wrong mark. Scoring the team normally replaces it, and "Clear no answer" undoes it. Esc closes the menu.
-- **Team Report moved one tap in.** On question rows the name now opens the menu first; the report is its first button. The sidebar and standings still open it directly.
-
 ## v23.104 - 2026-12-06
 
 - **Craft Partner is the default.** On Question difficulty, Round 4 Q4 starts out labeled "Craft"; switch it off if that question was real trivia.
