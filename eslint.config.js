@@ -50,7 +50,6 @@ const browserGlobals = {
   structuredClone: "readonly",
   // Vendored libraries (js/vendor/*.min.js) attach these globals; the vendor files themselves
   // aren't linted (see ignores below).
-  fflate: "readonly",
   jspdf: "readonly",
   jsPDF: "readonly",
 };
@@ -60,8 +59,7 @@ module.exports = [
     ignores: [
       "drumroll-pwa/**",
       "js/vendor/**",
-      "js/data/xlsx-templates.js",
-      "**/node_modules/**",
+        "**/node_modules/**",
       "faq/screenshots/**",
       "coverage/**",
     ],
@@ -110,10 +108,10 @@ module.exports = [
     },
   },
   {
-    files: ["eslint.config.js", "stylelint.config.js", ".htmlvalidate.js"],
+    files: ["eslint.config.js", "stylelint.config.js", ".htmlvalidate.js", "playwright.config.js"],
     languageOptions: {
       sourceType: "commonjs",
-      globals: { require: "readonly", module: "writable" },
+      globals: { require: "readonly", module: "writable", process: "readonly" },
     },
   },
   {
@@ -130,6 +128,37 @@ module.exports = [
         Buffer: "readonly",
         TextEncoder: "readonly",
         TextDecoder: "readonly",
+      },
+    },
+  },
+  {
+    // Real-browser specs. Code inside page.evaluate() runs in the page and sees the app's globals.
+    files: ["e2e/**/*.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "commonjs",
+      globals: {
+        ...browserGlobals,
+        require: "readonly",
+        module: "writable",
+        __dirname: "readonly",
+        process: "readonly",
+        Buffer: "readonly",
+        gameState: "writable",
+        freshState: "readonly",
+        freshTeam: "readonly",
+        migrateState: "readonly",
+        SAMPLE_GAME_JSON: "readonly",
+        autosave: "readonly",
+        renderAll: "readonly",
+        ranked: "readonly",
+        collapsedSections: "readonly",
+        finalResultsRows: "readonly",
+        resumeSession: "readonly",
+        saveToFile: "readonly",
+        loadPrefs: "readonly",
+        savePrefs: "readonly",
+        applyPrefs: "readonly",
       },
     },
   },
