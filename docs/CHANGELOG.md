@@ -17,6 +17,96 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.139 - 2026-12-07
+
+- **Tests.** 12 new tests for small controls: date and staff names, adjustment and Q5 wager toggles, the character limit note, drumroll test buttons, closing the resume banner, sidebar resizing, the scores sheet swipe and the FAQ icon style toggle.
+- **Cleanup.** Removed two unused functions, `clearB` and `lockNeedText`.
+
+## v23.138 - 2026-12-07
+
+- **Bell swing.** When there is an unread announcement, the bell swings twice and then rests; the dot stays. No motion if the device asks for reduced motion.
+- **No Answer** is capitalized in the app and FAQ (FAQ v1.123), with new screenshots.
+
+## v23.137 - 2026-12-07
+
+- **Team menu hover.** The generic button hover fill no longer replaces the solid color on team menu buttons, which left labels such as Team Report unreadable. They now keep their color and darken slightly.
+
+## v23.136 - 2026-12-07
+
+- **Fresh screenshots (FAQ v1.122).** The FAQ and What's new panel pictures were retaken in dark and light to match the current app. No change in how the app works.
+
+## v23.135 - 2026-12-07
+
+- **FAQ screenshots** of the team menus retaken with the current button colors (FAQ v1.121).
+
+## v23.134 - 2026-12-07
+
+- **Announcements panel** remembers its scroll position (`trivRev6_announcements_scroll`), and opens at the top the first time or when there is a new entry. Title has an Oxford comma.
+- **No answer button** is solid red with a white dashed border. Retook `na-flow-menu*.webp`.
+
+## v23.133 - 2026-12-07
+
+- **Announcements panel.** Reworded the No answer description: it is for a team that did not bring up an answer.
+
+## v23.132 - 2026-12-07
+
+- **Announcements panel.** The existing entry now leads with Prizes: filling them in under Event Details and how they show in Final Results, with screenshots (`faq/screenshots/announce-prizes-*.webp`, dark and light). Its id changed, so the bell dot shows again.
+
+## v23.131 - 2026-12-07
+
+- **Deploy workflow.** The Pages artifact is named per run attempt (`github-pages-<attempt>`) so re-running a run no longer leaves two `github-pages` artifacts and fails `deploy-pages`. The macOS visual job moved to `.github/workflows/visual.yml` so a queued macOS runner can't hold the deploy run open. No app changes.
+
+## v23.130 - 2026-12-07
+
+- **Announcements panel.** Entries are now a numbered list with the feature name in bold. No answer comes first, with a three-step flow and screenshots (`faq/screenshots/na-flow-*.webp`, dark and light, cropped from `no-answer*.webp`). Charts is second. `ANNOUNCEMENTS` entries take an `items` list (`name`, `text`, optional `steps` with `img` base path) as well as plain `body` text.
+- **Charts announcement** has a sample-game screenshot (`faq/screenshots/announce-charts*.webp`).
+- **Charts default.** Charts opens with the top 5 teams (was top 7), and an empty selection falls back to the top 5 on open.
+- **Bell icon.** The bell is 1.5em instead of 1em so it fills its button.
+
+## v23.129 - 2026-12-07
+
+- **Tests only, no change in how the app works.** Refreshed the phone sample-game and Final Results team-menu screenshots (and the desktop menu ones) so the visual tests match the bell button and solid menu button colors from v23.127.
+
+## v23.128 - 2026-12-07
+
+- **Tests only, no change in how the app works.** The Download PDF test now accepts the underscores WebKit puts in saved filenames, and the speed tests get a longer timeout and a 5 s theme-switch budget. Both made the v23.126 deploy fail on CI.
+
+## v23.127 - 2026-12-07
+
+- **Bell button for announcements.** A bell sits between Load and Settings. A dot shows when there is an announcement you haven't opened; opening the panel clears it. First-time visitors get no dot. The first announcement covers Charts and No answer. New entries go at the top of `ANNOUNCEMENTS` in `js/announcements.js`, which is precached for offline use.
+- **Settings.** The score progression row is renamed Charts and moved into the main settings, where Color Vision was. Color Vision moved to the top of Advanced Settings > Display.
+- **Menu button colors.** No answer (dashed gray), Team Report (solid cyan) and Set as Craft Prize winner (solid gold) now use solid fills.
+- **Tests.** New bell and announcement tests; the Advanced Settings order test was updated.
+
+## v23.126 - 2026-12-07
+
+- **Tests and docs only, no change in how the app works.** Browser tests now also run in WebKit (Safari's engine). CI runs the speed and screenshot tests in their own jobs, which don't block the deploy. The manual test checklist and Rivals notes were brought up to date, and the native iOS plan was dropped.
+
+## v23.125 - 2026-12-07
+
+- **Tests only, no change to the app.** The Save/Load round-trip test now waits for the file to finish loading instead of a fixed 50 ms, which could fail on a busy machine.
+
+## v23.124 - 2026-12-07
+
+- **Faster scoring.** Tapping a score now updates only what changed instead of rebuilding the whole round, and question headers are measured only when new. With 60 teams on a slowed CPU, a tap in the phone layout went from about 970 ms to 210 ms.
+- **Tests.** New timed performance tests (`npm run test:perf`) for load, render, tap, save, Team Report, theme switch, resume and PDF export, using a 60-team game.
+
+## v23.123 - 2026-12-07
+
+- **Saving.** If the browser's storage is full or blocked, a message now says the game wasn't saved and to tap Save for a backup file. A damaged saved game no longer makes autosave crash.
+- **Keyboard.** Tab stays inside the confirm dialog, and closing it returns focus to where you were. On phones, a focused control is no longer hidden behind the bottom timer and scores bar.
+- **Screen readers and voice control.** The Teams sort buttons are no longer nested inside the section's fold button, and the winner copy and form buttons are named by the text they show.
+- **Colors.** Darker "Wagers" labels in Light mode, and in Light red-green mode Revolution Rivals is now indigo so it can't be mistaken for Name That Tune.
+- **Tests.** 50 new tests: Light palette quality, color vision, axe accessibility scans, WCAG behavior, and storage and offline failures. Adds the `@axe-core/playwright` dev dependency.
+
+## v23.122 - 2026-12-07
+
+- **Tests and code layout only, no change in the app.** New real-browser tests cover the No answer menu (open and close, stays on screen, scores 0, Clear, unlocks the next question, Team Report, keyboard) and the guided tour (first-run card, start, skip, back, and every step's callout and spotlight on screen at desktop and phone sizes). `docs/TESTING.md` was brought up to date. The tour's step table moved out of `js/tutorial.js` into `js/tutorial-steps.js`; both load together the first time the tour starts and are precached for offline use.
+
+## v23.121 - 2026-12-06
+
+- **Tests only, no change to the app.** The Final Results team menu now has tests for its slide animation, row colors and zebra order, keyboard use, focus, the craft drumroll, and removing a team with the menu open. A new real-browser spec checks that the page does not jump and that the menu row matches the tapped row's color. New light and dark screenshots cover an open menu, and the desktop sample-game screenshots were refreshed for the AUTOSCORE subtitle in the header.
+
 ## v23.120 - 2026-12-06
 
 - **Final Results menu.** Tapping a team's name no longer makes the page jump: the menu row is added and removed in place instead of redrawing the table. The menu now takes the zebra, tie or medal color of the row you tapped, and the zebra stripes below it keep their order.

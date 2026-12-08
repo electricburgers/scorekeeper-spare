@@ -79,8 +79,8 @@ const FIELD_MAX = {
   locale: 35,
 };
 const LOCK_BADGE_SVG = '<svg class="icon-ui" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const APP_VERSION = "v23.120"; // #Version Number — bump this manually when you release a new build
-const APP_VERSION_DATE = "Dec 6, 2026 7:21 PM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
+const APP_VERSION = "v23.139"; // #Version Number — bump this manually when you release a new build
+const APP_VERSION_DATE = "Dec 7, 2026 6:32 PM"; // #Version Date — bump alongside APP_VERSION so folks can spot a stale build
 // version.json (repo root) mirrors these two — see checkForUpdate() below for why, and bump it
 // in the same commit as these two or the update-available check starts lying: it'd either miss
 // a real new release (version.json still saying the old version) or nag a host running the
@@ -226,6 +226,18 @@ document.addEventListener("keydown", (e) => {
   if (e.target.closest("button,a,input,textarea,select") ) return;
   e.preventDefault();
   el.click();
+});
+
+// On phones the timer and scores dock is fixed over the bottom of the page, and the browser's own
+// focus scrolling doesn't know that. After a Tab, lift the focused control above it (WCAG 2.4.11).
+// Keyboard only: doing this on a tap would move the page under the host's finger.
+document.addEventListener("keyup", (e) => {
+  if (e.key !== "Tab") return;
+  const el = document.activeElement;
+  const dock = document.querySelector(".mobile-bottom-dock");
+  if (!el || !dock || !el.closest("#mainContent") || getComputedStyle(dock).display === "none") return;
+  const covered = el.getBoundingClientRect().bottom - dock.getBoundingClientRect().top;
+  if (covered > 0) window.scrollBy(0, covered + 8);
 });
 
 // Screen-reader announcements for things that change on screen without moving focus — scoring a
@@ -425,24 +437,53 @@ function patchPaneSections(m, parts, prevParts, full, keepId) {
     m.innerHTML = full;
     return;
   }
+  const parse = (html) => {
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    return box;
+  };
   const swaps = [];
   for (let i = 0; i < parts.length; i++) {
     if (parts[i] === prevParts[i]) continue;
     // A plain <div> in THIS document, not a <template>: template contents live in an inert
     // document, and inline onclick="" handlers on nodes parsed there don't survive the move.
-    const box = document.createElement("div");
-    box.innerHTML = parts[i];
+    const box = parse(parts[i]);
     if (box.childElementCount !== 1) {
       m.innerHTML = full;
       return;
     }
-    swaps.push([i, box.firstElementChild]);
+    swaps.push([i, box.firstElementChild, prevParts[i]]);
   }
-  swaps.forEach(([i, el]) => {
+  swaps.forEach(([i, el, prevHTML]) => {
     const live = m.children[i];
     if (keepId && live.id === keepId) syncSortButtons(live, el);
-    else live.replaceWith(el);
+    else patchNode(live, parse(prevHTML).firstElementChild, el);
   });
+}
+// Updates a changed section in place, so a tap re-lays-out only what it changed and not every row
+// of the round. prev is the last render's markup and next is this one's: whatever is equal in the
+// two keeps its live node. An element whose children no longer line up, or a form control (its
+// live value can differ from its markup), is replaced whole.
+function patchNode(live, prev, next) {
+  if (prev.isEqualNode(next)) return;
+  if (live.nodeName !== next.nodeName || prev.nodeName !== next.nodeName) return live.replaceWith(next);
+  if (next.nodeType !== Node.ELEMENT_NODE) {
+    live.nodeValue = next.nodeValue;
+    return;
+  }
+  const count = next.childNodes.length;
+  if (
+    /^(INPUT|SELECT|TEXTAREA)$/.test(next.nodeName) ||
+    live.childNodes.length !== count ||
+    prev.childNodes.length !== count
+  )
+    return live.replaceWith(next);
+  for (const { name } of [...prev.attributes]) if (!next.hasAttribute(name)) live.removeAttribute(name);
+  for (const { name, value } of [...next.attributes])
+    if (prev.getAttribute(name) !== value) live.setAttribute(name, value);
+  // Copies, because a replaced child leaves next's own list.
+  const [a, b, c] = [live, prev, next].map((n) => [...n.childNodes]);
+  c.forEach((child, k) => patchNode(a[k], b[k], child));
 }
 // For a section whose live DOM is kept: copy over only its header sort buttons' dot and tooltip. The
 // buttons themselves stay, so a click already on its way to one still lands.
@@ -754,7 +795,7 @@ function startNewGame() {
 let tutorialLibPromise = null;
 function loadTutorialLib() {
   if (!tutorialLibPromise) {
-    tutorialLibPromise = loadScriptOnce("js/tutorial.js").catch((err) => {
+    tutorialLibPromise = Promise.all(["js/tutorial-steps.js", "js/tutorial.js"].map(loadScriptOnce)).catch((err) => {
       tutorialLibPromise = null;
       throw err;
     });

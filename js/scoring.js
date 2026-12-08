@@ -88,15 +88,15 @@ function hasQ5Wagers() {
   return isTheme() || isTune() || isRivals();
 }
 // A Q1-4 answer is "scored" once it carries a Rivals place, or a Regular-style wager AND a verdict.
-// A team marked No answer ({ noAnswer: true }) counts as answered too: it sat the question out.
+// A team marked No Answer ({ noAnswer: true }) counts as answered too: it sat the question out.
 function isAnswered(a) {
   return !!a && (a.noAnswer === true || a.place !== undefined || (a.wager !== undefined && a.correct !== undefined));
 }
-// The same for a wager-store entry (halftime, final, Q5 wagers): a wager AND a verdict, or No answer.
+// The same for a wager-store entry (halftime, final, Q5 wagers): a wager AND a verdict, or No Answer.
 function wagerDone(d) {
   return !!d && (d.noAnswer === true || (d.wager != null && d.wager !== "" && d.correct != null));
 }
-// A Bonus is a plain 0-4 number, so No answer is stored as 0 plus rounds[ri].bonusNone[ti] = true.
+// A Bonus is a plain 0-4 number, so No Answer is stored as 0 plus rounds[ri].bonusNone[ti] = true.
 function bonusNoAnswer(ri, ti) {
   const r = gameState.rounds[ri];
   return !!r && r.bonus[ti] === 0 && !!r.bonusNone && r.bonusNone[ti] === true;
@@ -166,13 +166,13 @@ function freshState() {
   const now = new Date().toISOString();
   return {
     // Forward-compat fields (v22.45). Every one is optional for readers: older builds just carry
-    // them along, newer ones can rely on them. See docs/native-ios-plan.md > "Fields to add to the JSON now".
+    // them along, newer ones can rely on them.
     schemaVersion: SCHEMA_VERSION,
-    savedBy: "", // "web v22.45" / "ios 1.0" — stamped on every real save
+    savedBy: "", // "web v22.45" — stamped on every real save
     gameId: newId(), // one game night; survives mode switches, new for a fresh board
     createdAt: now,
     updatedAt: now,
-    ext: {}, // per-platform extras ({ios:{}, android:{}, web:{}}) every app must round-trip untouched
+    ext: {}, // reserved for extras; round-tripped untouched
     meta: {
       date: localISODate(),
       location: "",
@@ -442,10 +442,6 @@ function lockTeamsNeeded() {
   const mode = lockMode();
   const want = mode === "one" ? 1 : mode === "two" ? 2 : mode === "most" ? active - 1 : active - 3;
   return Math.max(1, Math.min(want, active));
-}
-function lockNeedText() {
-  const n = lockTeamsNeeded();
-  return n + " team" + (n > 1 ? "s" : "");
 }
 function previousQuestion(ri, qi) {
   if (qi > 0) return { ri, qi: qi - 1 };
@@ -870,7 +866,7 @@ function qVerdict(ri, qi) {
 }
 // The same breakdown for a four-part bonus, counted in parts: each team with a score entered adds
 // 4 parts, and its score (0-4) is how many of them it got right.
-// A team marked No answer on the Bonus (`none[ti]`) sat it out, so it adds no parts at all.
+// A team marked No Answer on the Bonus (`none[ti]`) sat it out, so it adds no parts at all.
 function bonusBreakdown(bonus, n, none) {
   let teams = 0,
     correct = 0;

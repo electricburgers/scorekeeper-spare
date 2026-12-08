@@ -2,6 +2,24 @@
 
 All notable changes to the Scorekeeper FAQ site are documented here.
 
+## [1.123] - 7 Dec 2026
+
+### Changed
+
+- Capitalized "No Answer" and retook its screenshots.
+
+## [1.122] - 7 Dec 2026
+
+### Changed
+
+- Retook the app screenshots, including the What's new panel's, in dark and light to match the current app.
+
+## [1.121] - 7 Dec 2026
+
+### Changed
+
+- Retook the No answer, Scores sheet menu and Final Results menu screenshots to show the current button colors.
+
 ## [1.120] - 6 Dec 2026
 
 ### Added

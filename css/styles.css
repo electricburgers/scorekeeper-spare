@@ -1008,7 +1008,7 @@ body.col-resizing *{cursor:col-resize!important;user-select:none!important}
 [data-theme="light"][data-cb="1"][data-mode="regular"]{--mode-accent:#c76b00}
 [data-theme="light"][data-cb="1"][data-mode="theme"]{--mode-accent:#0a6fe0}
 [data-theme="light"][data-cb="1"][data-mode="tune"]{--mode-accent:#c4177f}
-[data-theme="light"][data-cb="1"][data-mode="rivals"]{--mode-accent:#00806a}
+[data-theme="light"][data-cb="1"][data-mode="rivals"]{--mode-accent:#3d2c8d}
 [data-theme="light"][data-cb="2"][data-mode="regular"]{--mode-accent:#d6007f}
 [data-theme="light"][data-cb="2"][data-mode="theme"]{--mode-accent:#c4510a}
 [data-theme="light"][data-cb="2"][data-mode="tune"]{--mode-accent:#00946a}
@@ -1726,6 +1726,8 @@ body.col-resizing *{cursor:col-resize!important;user-select:none!important}
    constant and only ever swapping the COLOR means completing a round never moves anything. */
 .section-header{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:12px 14px;cursor:pointer;user-select:none;transition:var(--transition);border-left:6px solid var(--mode-accent,transparent);background:var(--bg-card-alt)}
 .section-header:hover{background:var(--bg-hover)}
+/* Teams only: the fold control is its own element so the sort buttons aren't nested inside a button. */
+.section-toggle{display:flex;flex:1;align-items:center;gap:8px;min-width:0;min-height:24px}
 .section-header h2{font-family:var(--font-display);font-size:1rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .section-header .chevron{transition:transform .3s;color:var(--text-muted);font-size:1.1rem;flex-shrink:0}
 .section.collapsed .section-body{display:none}
@@ -1975,6 +1977,10 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
    green (much darker, and greens/blues that DO collapse for a tritanope still separate on
    lightness here), from rl-2's pink (long- vs short-wavelength), and from rl-4's lavender (darker
    and bluer, not violet). Text clears >=7:1 on both the wash and the card in both themes. */
+/* Light: the pill's own wash sits on a tinted header, which left these at 4.2-4.4:1. Darken the text. */
+[data-theme="light"] .rl-1{color:color-mix(in srgb,var(--txt-cyan) 82%,#000)}
+[data-theme="light"] .rl-2{color:color-mix(in srgb,var(--txt-magenta) 82%,#000)}
+[data-theme="light"] .rl-3{color:color-mix(in srgb,var(--badge-gold-fg) 82%,#000)}
 [data-theme="dark"][data-cb="2"] .rl-3{background:rgba(60,110,235,.24);color:#8fb2f7}
 [data-theme="light"][data-cb="2"] .rl-3{background:rgba(30,70,180,.15);color:#234690}
 /* line-height:1 keeps the taller 1rem badge from adding extra height to its header row —
@@ -2500,7 +2506,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .sr-menu{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;cursor:default}
 .sr-menu-btn{flex:1 1 9rem;justify-content:center}
 .sr-menu-note{flex-basis:100%;margin:0;font-size:max(12px,.75rem);color:var(--text-muted)}
-/* No answer: the inline menu under a team's name on a question row, and the dashed pill that replaces the wager buttons */
+/* No Answer: the inline menu under a team's name on a question row, and the dashed pill that replaces the wager buttons */
 .team-answer.ta-menu-open,.bonus-row.ta-menu-open,.special-wager-row.ta-menu-open{flex-wrap:wrap}
 .ta-menu,.sb-menu,.fr-menu{padding-bottom:4px}
 /* Raised key (bottom edge, presses down) with an accent outline and tint, so the menu buttons read as tappable */
@@ -2514,7 +2520,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 @keyframes taDrawerUp{from{max-height:var(--ta-h,12rem);opacity:1;transform:none}to{max-height:0;opacity:0;transform:translateY(-10px);padding-top:0;padding-bottom:0}}
 @media (prefers-reduced-motion:reduce){.ta-menu.ta-menu-in,.ta-menu.ta-menu-out,.sb-menu.ta-menu-in,.sb-menu.ta-menu-out,.fr-menu.ta-menu-in,.fr-menu.ta-menu-out{animation:none}}
 .sb-menu .sr-menu-btn:disabled,.fr-menu .sr-menu-btn:disabled{box-shadow:none;opacity:.5;cursor:not-allowed}
-/* Each menu action gets its own color: Team Report stays cyan, No answer is magenta, Craft Prize winner is gold */
+/* Each menu action gets its own color: Team Report stays cyan, No Answer is magenta, Craft Prize winner is gold */
 .ta-menu .sr-menu-btn.sr-menu-noanswer{border-style:dashed;color:var(--txt-magenta);border-color:var(--accent-magenta);background:color-mix(in srgb,var(--accent-magenta) 10%,transparent);box-shadow:0 3px 0 var(--accent-magenta)}
 .sb-menu .sr-menu-btn.sr-menu-craft,.fr-menu .sr-menu-btn.sr-menu-craft{color:var(--badge-gold-fg);border-color:var(--badge-gold-fg);background:color-mix(in srgb,var(--accent-gold) 10%,transparent);box-shadow:0 3px 0 var(--badge-gold-fg)}
 .ta-menu .sr-menu-btn.sr-menu-noanswer:active{background:color-mix(in srgb,var(--accent-magenta) 24%,transparent)}
@@ -2934,7 +2940,7 @@ html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden
   .toolbar>button,.btn{min-width:0}
   .logo{font-size:1.1rem;letter-spacing:1px}
   .logo-sub{letter-spacing:1px}
-  /* No answer menu buttons: two centered lines instead of one clipped line */
+  /* No Answer menu buttons: two centered lines instead of one clipped line */
   .ta-menu .sr-menu-btn,.sb-menu .sr-menu-btn{white-space:normal;text-align:center;line-height:1.2;flex-direction:column;gap:0}
   .ta-menu .ta-sub{display:block}
 
@@ -3513,7 +3519,7 @@ html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden
     border-color:var(--hover-ring);box-shadow:0 0 0 1px var(--hover-ring)}
   /* Stronger fill on the neutral ones. Solid-fill states (active/selected/correct...) and the
      coloured controls keep their own fill and show the ring only. */
-  :is(.toolbar>button,.btn:not(.btn-accent):not(.btn-danger),.settings-btn,.settings-toggle-btn,.settings-advanced-toggle,.sort-btn,.standings-sort-btn,.adj-chip,.qtimer-btn,.cv-select-btn,.theme-select,.banter-refresh,.stepper button,.adj-stepper button,.sw-select,.result-btn,.wager-btn,.bonus-choice-btn,.export-sq,.cp-sq-btn,.cp-wide-btn,.cp-draw-btn,.cp-manual-end-btn,.cp-horn-btn,.cp-clear-btn,.finish-rect,.wc-btn,.aud-edit-btn):hover:not(:disabled):not(.used):not(.active):not(.selected):not(.correct):not(.incorrect):not(.correct-sel):not(.incorrect-sel):not(.qtimer-pause):not(.qtimer-reset-active){
+  :is(.toolbar>button,.btn:not(.btn-accent):not(.btn-danger):not(.sr-menu-btn),.settings-btn,.settings-toggle-btn,.settings-advanced-toggle,.sort-btn,.standings-sort-btn,.adj-chip,.qtimer-btn,.cv-select-btn,.theme-select,.banter-refresh,.stepper button,.adj-stepper button,.sw-select,.result-btn,.wager-btn,.bonus-choice-btn,.export-sq,.cp-sq-btn,.cp-wide-btn,.cp-draw-btn,.cp-manual-end-btn,.cp-horn-btn,.cp-clear-btn,.finish-rect,.wc-btn,.aud-edit-btn):hover:not(:disabled):not(.used):not(.active):not(.selected):not(.correct):not(.incorrect):not(.correct-sel):not(.incorrect-sel):not(.qtimer-pause):not(.qtimer-reset-active){
     background-color:var(--hover-fill)}
   /* Previously hover-less clickables. */
   .check-label:hover{border-color:var(--hover-ring);box-shadow:0 0 0 1px var(--hover-ring)}
@@ -3986,3 +3992,34 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
 [data-cb="1"] .prize-c5{--prize-tint:#ff77c8}
 [data-theme="light"][data-cb="1"] .prize-c3{--prize-tint:#00706a}
 [data-theme="light"][data-cb="1"] .prize-c5{--prize-tint:#b0006a}
+
+/* Bell button + announcements panel */
+.announcements-btn{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.announcements-btn .icon-ui{width:1.5em;height:1.5em;vertical-align:middle}
+.announcements-dot{display:none;position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--accent-orange);border:2px solid var(--bg-card)}
+.announcements-btn.has-unseen .announcements-dot{display:block}
+/* Unread: the bell swings twice, then rests (under 5s in all); the dot stays as the lasting cue */
+.announcements-btn.has-unseen .icon-ui{transform-origin:50% 10%;animation:bell-ring 2s ease-in-out .8s 2}
+@keyframes bell-ring{0%,50%,100%{transform:rotate(0)}5%{transform:rotate(16deg)}12%{transform:rotate(-14deg)}19%{transform:rotate(10deg)}26%{transform:rotate(-8deg)}33%{transform:rotate(4deg)}40%{transform:rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.announcements-btn.has-unseen .icon-ui{animation:none}}
+.announcements-modal{max-width:26rem;max-height:80vh;overflow:auto}
+.announcements-modal h2{margin:0 0 12px;font-size:1.15rem}
+.announcement-item{padding:10px 0;border-top:1px solid var(--border)}
+.announcement-item h3{margin:0 0 4px;font-size:1rem}
+.announcement-item p{margin:0;color:var(--text-secondary);line-height:1.4}
+.announcement-features{margin:6px 0 0;padding-left:1.4em;color:var(--text-secondary);line-height:1.4}
+.announcement-features>li{margin:0 0 14px}
+.announcement-features strong{color:var(--text-primary)}
+.announcement-steps{margin:8px 0 0;padding-left:1.3em;list-style:lower-alpha}
+.announcement-steps>li{margin:0 0 8px}
+.announcement-shot{display:block;width:100%;height:auto;margin-top:6px;border:1px solid var(--border);border-radius:8px}
+.announcement-shot-light{display:none}
+:root[data-theme="light"] .announcement-shot-dark{display:none}
+:root[data-theme="light"] .announcement-shot-light{display:block}
+.announcement-item.is-new h3::after{content:"New";margin-left:8px;padding:1px 7px;border-radius:999px;font-size:.7rem;background:var(--accent-orange);color:#000}
+/* Menu actions: solid fills (option 5) */
+.ta-menu .sr-menu-btn,.sb-menu .sr-menu-btn,.fr-menu .sr-menu-btn{color:var(--on-accent-cyan);background:var(--accent-cyan-solid);border-color:var(--accent-cyan-solid);box-shadow:0 3px 0 color-mix(in srgb,var(--accent-cyan-solid) 55%,#000)}
+.ta-menu .sr-menu-btn.sr-menu-noanswer{border-style:dashed;color:#fff;background:var(--danger-solid-bg);border-color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--danger-solid-bg) 55%,#000)}
+.sb-menu .sr-menu-btn.sr-menu-craft,.fr-menu .sr-menu-btn.sr-menu-craft{color:#000;background:#f5c542;border-color:#f5c542;box-shadow:0 3px 0 color-mix(in srgb,#f5c542 55%,#000)}
+@media (hover:hover) and (pointer:fine){.ta-menu .sr-menu-btn:hover,.sb-menu .sr-menu-btn:hover:not(:disabled),.fr-menu .sr-menu-btn:hover:not(:disabled){filter:brightness(.92)}}
+.announcement-date{margin:0 0 6px;color:var(--text-muted);font-size:.8rem}

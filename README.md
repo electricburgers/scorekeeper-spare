@@ -2,7 +2,7 @@
 
 A live scoring tool for trivia nights. It is a static, no-build-step web app in plain HTML, CSS and JavaScript. It runs in any modern browser, on phones, tablets and desktops, and installs as a PWA.
 
-**Current version:** v23.107 (2026-12-06). See the [CHANGELOG](docs/CHANGELOG.md).
+**Current version:** v23.139 (2026-12-07). See the [CHANGELOG](docs/CHANGELOG.md).
 **Live site:** <https://scorekeeper.revolutionontap.com/> (the host's name for it is "AutoScore Scorekeeper"; the [FAQ & Tips](faq/index.html) site lives under `/faq/`).
 
 ## What it does
@@ -58,15 +58,16 @@ Then open `http://localhost:8000/index.html`. Any other static server works too.
 | `js/storage.js` | Autosave, rolling backups, save/load, import, team-name history and sample games. |
 | `js/host-tools.js` | Charts, keyboard shortcuts and the backups dialog. |
 | `js/export.js`, `js/craft-prize.js`, `js/team-audit.js`, `js/question-timer.js` | PDF export, Craft Prize drawing and drumroll, Team Report, and the timer. |
-| `js/tutorial.js`, `js/tutorial-firstrun.js`, `js/content.js` | Guided tour and shared text. |
+| `js/tutorial.js`, `js/tutorial-steps.js`, `js/tutorial-firstrun.js`, `js/content.js` | Guided tour and shared text. |
 | `js/confirm-dialog.js`, `js/dom-utils.js`, `js/icons.js`, `js/shared-ui.js` | Shared UI helpers (also used by the FAQ). |
 | `js/vendor/` | The bundled jsPDF library. |
 | `assets/audio/` | Drumroll start / loop / end and horn WAV clips. |
 | `fonts/`, `icons/` | Self-hosted Inter and Space Grotesk (no Google Fonts request) and the app icons. |
 | `sw.js`, `manifest.json`, `version.json` | Service worker (offline), PWA manifest, and the version file the app checks for stale builds. |
 | `faq/` | Standalone FAQ & Tips site with its own `CHANGELOG.md` and version. |
-| `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [CHANGELOG](docs/CHANGELOG.md), [TESTING](docs/TESTING.md) (manual QA checklist), the Quick-Start guide and planning notes (`rivals-mode-plan.md`, `native-ios-plan.md`). |
+| `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [CHANGELOG](docs/CHANGELOG.md), [TESTING](docs/TESTING.md) (manual QA checklist), the Quick-Start guide and the Rivals design notes (`rivals-mode-plan.md`). |
 | `tests/` | Node test suite that runs the real page in jsdom. |
+| `e2e/` | Playwright browser tests (Chromium and WebKit). |
 | `.github/workflows/` | GitHub Pages deploy workflow. |
 
 ## Deployment
