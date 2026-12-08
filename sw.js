@@ -73,13 +73,13 @@ const SHELL_FILES=['./','./index.html','./manifest.json','./icons/icon-192.png',
   './js/confirm-dialog.js','./js/team-audit.js','./js/question-timer.js','./js/craft-prize.js',
   './js/export.js',
   // The seven sections js/app.js gave up in v23 (see index.html), declared before it loads.
-  './js/settings.js','./js/standings.js','./js/render.js','./js/question-render.js',
+  './js/announcements.js','./js/settings.js','./js/standings.js','./js/render.js','./js/question-render.js',
   './js/sidebar.js','./js/teams.js','./js/score-actions.js',
   './js/app.js','./js/host-tools.js','./js/tutorial-firstrun.js',
   // v19.54 lazy-loads this on first Take the Tour click (loadTutorialLib(), js/app.js) rather
   // than a blocking <script> tag — kept here anyway, same as the export libs already were as of
   // v19.51, so a host that has taken the tour once is still covered offline after that.
-  './js/tutorial.js',
+  './js/tutorial.js','./js/tutorial-steps.js',
   // Lazy-loaded by js/export.js on first PDF export — see the v13 note above — but still
   // precached here so that first export works offline too, not just every one after it.
   './js/vendor/jspdf.min.js',

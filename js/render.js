@@ -101,20 +101,25 @@ function fitNameColumn() {
 // A crowded question header narrows its title area to keep the percentages on one row, which moves
 // the Sort button. Each block records its title's real width as --title-w so its rows end there too. The
 // observer also fires when a collapsed section opens or the column is resized.
-// The observer is kept on the function, not in a let: startup draws the page before a let declared
-// down here would be set up.
+// The observer and the headers it already watches are kept on the function, not in a let: startup
+// draws the page before a let declared down here would be set up.
+// Only new headers are observed (a new one reports its size at once), and the width comes from the
+// observer itself: measuring every header again after each tap forced a layout per header.
 function watchHeaderTitles() {
   if (!window.ResizeObserver) return;
-  watchHeaderTitles.observer?.disconnect();
-  const observer = new ResizeObserver((entries) => entries.forEach((e) => setTitleWidth(e.target)));
-  watchHeaderTitles.observer = observer;
-  document
-    .querySelectorAll("#mainContent :is(.q-header-left, .sw-header-left)")
-    .forEach((el) => observer.observe(el));
+  watchHeaderTitles.observer ||= new ResizeObserver((entries) =>
+    entries.forEach((e) => setTitleWidth(e.target, e.borderBoxSize?.[0]?.inlineSize)),
+  );
+  watchHeaderTitles.seen ||= new WeakSet();
+  document.querySelectorAll("#mainContent :is(.q-header-left, .sw-header-left)").forEach((el) => {
+    if (watchHeaderTitles.seen.has(el)) return;
+    watchHeaderTitles.seen.add(el);
+    watchHeaderTitles.observer.observe(el);
+  });
 }
-function setTitleWidth(title) {
+function setTitleWidth(title, width) {
   const block = title.closest(".question-block, .special-section");
-  const w = title.getBoundingClientRect().width;
+  const w = width ?? title.getBoundingClientRect().width;
   // Zero means hidden (a collapsed section), so the last real width is kept.
   if (!block || !w) return;
   block.style.setProperty("--title-w", w + "px");
@@ -243,7 +248,7 @@ function renderLeftBody(keepId) {
     gameState.teams.length > 1
       ? `<span class="team-sort-row" onclick="event.stopPropagation()"><button class="q-alpha-btn${teamAlphaSort ? " active" : ""}" data-state="${teamAlphaSort || "off"}" onclick="cycleTeamAlphaSort()" title="View teams by name: A-Z, then Z-A, then back to entry order. Entry numbers and order are kept.${teamResort ? " The dot means teams are out of order: ${tapWord()} to re-sort." : ""}" aria-label="Sort teams by name, currently ${teamAlphaSort === "az" ? "A to Z" : teamAlphaSort === "za" ? "Z to A" : "entry order"}">${alphaBtnInner(teamAlphaSort)}${teamAlphaSort ? resortDot : ""}</button><button class="q-alpha-btn team-guess-btn${teamGuessSort ? " active" : ""}"${anyNoGuess || teamGuessSort ? "" : " disabled"} onclick="toggleTeamGuessSort()" title="${anyNoGuess ? "" : "Every team has a score guess. "}Teams with no final score guess: first, then last, then back to entry order. Works with A-Z.${teamResort && !teamAlphaSort ? " The dot means teams are out of order: ${tapWord()} to re-sort." : ""}" aria-label="Teams without a score guess, currently ${teamGuessSort === "first" ? "shown first" : teamGuessSort === "last" ? "shown last" : "off"}">${noGuessBtnInner(teamGuessSort)}${!teamAlphaSort && teamGuessSort ? resortDot : ""}</button></span>`
       : "";
-  h += `<div class="section ${collapsedSections.has("sec-teams") ? "collapsed" : ""}" id="sec-teams"><div class="section-header" role="button" tabindex="0" onclick="toggleSection('sec-teams')"><span class="chevron">▼</span><h2>Teams (${gameState.teams.length})${missingGuessCount ? ` <span style="font-size:max(12px,.65rem);font-weight:700;color:var(--txt-orange);background:rgba(255,170,0,.12);border:1px solid var(--accent-orange);border-radius:4px;padding:1px 6px;vertical-align:middle">&#9888; ${missingGuessCount} missing guess${missingGuessCount > 1 ? "es" : ""}</span>` : ""}</h2>${teamSortBtns}</div><div class="section-body">`;
+  h += `<div class="section ${collapsedSections.has("sec-teams") ? "collapsed" : ""}" id="sec-teams"><div class="section-header" onclick="toggleSection('sec-teams')"><span class="section-toggle" role="button" tabindex="0"><span class="chevron">▼</span><h2>Teams (${gameState.teams.length})${missingGuessCount ? ` <span style="font-size:max(12px,.65rem);font-weight:700;color:var(--txt-orange);background:rgba(255,170,0,.12);border:1px solid var(--accent-orange);border-radius:4px;padding:1px 6px;vertical-align:middle">&#9888; ${missingGuessCount} missing guess${missingGuessCount > 1 ? "es" : ""}</span>` : ""}</h2></span>${teamSortBtns}</div><div class="section-body">`;
   const showAdj = !!loadPrefs().showAdjustments;
   // 146 = a perfect Regular night; the Theme Night script calls 95 a perfect score.
   const guessMax = guessLimit();
