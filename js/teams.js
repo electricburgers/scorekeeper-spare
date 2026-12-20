@@ -273,9 +273,15 @@ function finishActionHtml(k) {
   if (k === "photos") {
     const w = gameState.craftPrizeWinner;
     const note = w && gameState.teams[w.ti] ? "" : `<p class="finish-warn">No Craft Prize winner drawn yet.</p>`;
-    return `<a class="btn finish-rect photo-upload-btn" href="${FINISH_PHOTOS_URL}" target="_blank" rel="noopener noreferrer" title="Upload winner photos" onclick="markFinish('photos')">${rect(ICON_CAMERA, "Open the Winner Photos Form")}</a>${winnerCopyButtonsHtml()}${note}`;
+    return `<a class="btn finish-rect photo-upload-btn" href="${FINISH_PHOTOS_URL}" target="_blank" rel="noopener noreferrer" title="Upload winner photos" onclick="markFinish('photos')">${rect(ICON_CAMERA, "Open the Winner Photos Form")}</a>${winnerCopyButtonsHtml()}${note}${cohostCopyHtml()}`;
   }
   return "";
+}
+// Winner Photos step helper for a host scoring with a co-host: one tap copies every winner (same
+// text as Settings > Prize Winners for Photos) so it can be texted to the partner. Hidden with no teams.
+function cohostCopyHtml() {
+  if (!gameState.teams.length) return "";
+  return `<p class="finish-hint cohost-hint">Scorekeeping with a co-host? Copy all the winners at once to easily text them to your partner.</p><button class="btn cohost-copy" onclick="copyPrizeWinners(this)" title="Copy every winner (top places, then the craft prize winner) as one text block"><span class="cc-stack"><span class="cc-idle">${ICON_CLIPBOARD} Copy all winners</span><span class="cc-done" aria-hidden="true">${ICON_DONE} Copied</span></span></button>`;
 }
 function finishChecklistHtml() {
   let h = `<ol class="finish-list">`;

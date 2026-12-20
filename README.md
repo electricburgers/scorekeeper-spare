@@ -2,7 +2,7 @@
 
 A live scoring tool for trivia nights. It is a static, no-build-step web app in plain HTML, CSS and JavaScript. It runs in any modern browser, on phones, tablets and desktops, and installs as a PWA.
 
-**Current version:** v23.139 (2026-12-07). See the [CHANGELOG](docs/CHANGELOG.md).
+**Current version:** v23.144 (2026-12-08). See the [CHANGELOG](docs/CHANGELOG.md).
 **Live site:** <https://scorekeeper.revolutionontap.com/> (the host's name for it is "AutoScore Scorekeeper"; the [FAQ & Tips](faq/index.html) site lives under `/faq/`).
 
 ## What it does
@@ -24,6 +24,7 @@ Scorekeeper is built for a trivia host running a game with many teams. All game 
 - **Charts** (Advanced Settings > Tools > Score progression), picked from one Chart menu:
   - Score progression
   - Points by round
+  - Questions correct per round
   - Gap to leader
   - Catch leaders (clinched / alive / out, percent chance of 1st or top 3, and points needed, as of now, any round or any question)
   - Rank by round

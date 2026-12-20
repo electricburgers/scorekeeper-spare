@@ -539,16 +539,23 @@ function prizeWinnersText() {
   if (w && gameState.teams[w.ti]) blocks.push("Craft Prize\n" + nm(w.ti));
   return blocks.join("\n\n");
 }
+const WINNERS_FORM_URL = "https://form.jotform.com/263015326852050";
 function copyPrizeWinners(btn) {
   if (!gameState.teams.length) return appAlert("Add some teams first — there are no winners to copy.");
-  copyTextToClipboard(prizeWinnersText(), btn, "Couldn't copy the winners.");
+  copyTextToClipboard(prizeWinnersText() + "\n\nWinner Photos Form: " + WINNERS_FORM_URL, btn, "Couldn't copy the winners.");
 }
 // Shared one-tap copy: flashes "Copied" on the pressed button. Uses navigator.clipboard when it
 // exists, else the execCommand fallback.
 function copyTextToClipboard(text, btn, failMsg) {
-  // Winner buttons confirm on their small Copy chip only; every other button flashes whole.
-  const chip = btn && btn.querySelector ? btn.querySelector(".wc-copy") : null;
-  const ok = () => (chip ? flashChip(chip) : flashBtn(btn, ICON_DONE + " Copied"));
+  // Winner buttons confirm on their small Copy chip only, and Copy all winners crossfades its own two
+  // stacked labels the same way; every other button flashes whole.
+  const chip = btn && btn.querySelector ? btn.querySelector(".wc-copy") || (btn.classList.contains("cohost-copy") ? btn : null) : null;
+  const ok = () => {
+    if (chip) {
+      flashChip(chip);
+      if (chip === btn) announce("Copied");
+    } else flashBtn(btn, ICON_DONE + " Copied");
+  };
   const fail = () => {
     // execCommand is deprecated, but navigator.clipboard is undefined on a plain-http origin —
     // which is exactly what a laptop serving this over venue wifi looks like. Keep the fallback.
@@ -614,6 +621,9 @@ function flashBtn(btn, label, ms) {
     // Pin the pre-flash height: the short "Copied" label can be shorter than the original
     // (e.g. two-line "Craft Prize" badge), which would pull everything below the button up.
     btn.style.minHeight = btn.offsetHeight + "px";
+    // Pin the width too: "Copied" is wider or narrower than the original label, which made the button
+    // jump (right-aligned Settings buttons slid left, the co-host button collapsed).
+    btn.style.minWidth = btn.offsetWidth + "px";
   }
   clearTimeout(+btn.dataset.flashTimer || 0);
   clearTimeout(+btn.dataset.flashOutTimer || 0);
@@ -633,6 +643,7 @@ function flashBtn(btn, label, ms) {
       btn.classList.remove("flash-copied", "flash-out");
       btn.classList.add("flash-in");
       btn.style.minHeight = "";
+      btn.style.minWidth = "";
       delete btn.dataset.flashRestore;
       delete btn.dataset.flashTimer;
       delete btn.dataset.flashOutTimer;

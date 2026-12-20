@@ -17,6 +17,100 @@ v19.79 through v19.84; git history isn't rewritten).
 The release with the Score race panel is a major change, so it is numbered v23.0 here and in the
 app. Its first commit subject says "v22.105"; git history isn't rewritten.
 
+## v23.161 - 2026-12-19
+
+- **`npm run test:quick`.** A faster pre-push check: lint, the jsdom tests and the Chromium desktop e2e project only (about 3 minutes). CI still runs the phone and WebKit projects. Test tooling only, so no What's new entry.
+
+## v23.160 - 2026-12-19
+
+- **PDF header.** The Host field is labelled HOSTS when it names more than one person, the date always prints with a three-letter month ("Dec 19, 2026"), and the Craft Partner town is back to a readable 12pt bold black line.
+- **Charts follow the app theme.** A chart opens in light or dark to match the app, and its Options theme control is now a two-option Light / Dark radio instead of a "Light mode" switch.
+- **Faster test runs.** The Firefox Playwright project is gone (config and both CI workflows no longer install it), cutting one of five browser passes.
+
+## v23.159 - 2026-12-19
+
+- **Copy all winners crossfades instead of swapping its label.** It now works like the Copy chip on each team's winner button: "Copy all winners" and "Copied" are both always in the button, stacked in one spot, so a tap only fades between them. The button can't flash, resize or move, in either theme or icon style. A new Playwright spec samples every frame of the tap in dark and light, pictograph and emoji, on Chromium, WebKit and Firefox.
+- **PDF header names stay readable.** Two host names ("Alex & Jordan") are stacked one per line instead of shrinking to fit one. Long values wrap onto two lines before shrinking and never go below 9pt (an ellipsis after that), where they used to shrink toward 3pt. Header fields share the row width by text length. Craft Partner shows the partner at full size with the town on its own smaller line.
+
+## v23.158 - 2026-12-19
+
+- **Copy all winners no longer collapses to the left when tapped.** The width pin that keeps the button steady was itself being animated up from zero by the shared button transition, so the button shrank and grew back. This button now transitions only colour and opacity, so the pin applies at once, and the 1px press-down on tap is back.
+- **The Copy buttons in Advanced Settings (Prize Winners for Photos and Craft Prize Eligible List) no longer change width.** They now reserve room for the wider "Copied" label, hold their width while it shows, and fade it in and back out instead of jumping 11px to the left.
+
+## v23.157 - 2026-12-19
+
+- **Copy all winners now fades instead of shrinking.** The button's press-down effect was still making it shrink on tap. Tapping now fades in "Copied" and fades back to the original label, with no movement.
+- **The copied winners text labels the form link.** The URL at the end now reads "Winner Photos Form: " followed by the link, so it's clear what the link is.
+
+## v23.156 - 2026-12-18
+
+- **Light mode is now Daylight, a light version of the dark theme.** Neutral white and grey surfaces with black text, and the same neon hues as dark (cyan, magenta, gold, green, red, orange) in deeper steps so they read on white. Buttons, point chips, mode accents, the Score race lines and the shareable light chart all moved to match. Body text is far above AA; accent text and badges follow the relaxed light-mode floors from v23.155.
+- **Copy all winners no longer shrinks and grows when tapped.** The width and height were already held, but the "Copied" confirmation scaled the button down and up. It now changes color and fades without scaling.
+
+## v23.155 - 2026-12-18
+
+- **Light mode gets the vivid Arcade palette.** The cream page is now a cool periwinkle with near-white cards, navy ink and electric accents: blue, hot pink, green, orange and sunny gold. Pass and fail buttons, point chips, the game-mode accents, the Score race lines and the shareable light chart all moved to match. Body and muted text still clear WCAG AA; accent text, badges and mode accents now only need 3:1 (2:1 for the mode-accent edge bars), and axe's color-contrast rule is skipped for light mode so the colors can stay bright. Dark mode is unchanged and still checked at full AA.
+
+## v23.154 - 2026-12-18
+
+- **Light mode gets the Sunshine Paper palette.** The cool blue-grey page is now a buttery cream with ivory cards, ink-brown text, an azure accent and a deeper amber for Regular mode. Pass and fail buttons, point chips, the Beer Round block, the Score race lines and the shareable light chart all moved to match. Every changed pair still meets WCAG AA (4.5:1 text, 3:1 borders and chart marks), and the light palette quality and color vision tests pass.
+
+## v23.153 - 2026-12-18
+
+- **Missing score guesses are striped in Team Entry.** A team with no final score guess now has an amber left stripe on its row in the Teams list, next to the existing amber Guess? label and warning icon. It clears once a guess is typed, and paused teams are skipped.
+
+## v23.152 - 2026-12-18
+
+- **Unmarked Q5 wagers are flagged.** When a team has a bonus wager number entered but it was never marked right or wrong, its row now shows an amber left stripe and a dashed amber ? in the points cell, in place of the grey dash. It clears once the wager is marked.
+
+## v23.151 - 2026-12-18
+
+- **Copy all winners includes the submission form.** The copied text now ends with the winner submission form link (Jotform), so the co-host can submit right away.
+
+## v23.150 - 2026-12-12
+
+- **Copy all winners keeps its width.** After a tap, the co-host button now stays the same width while it shows "Copied", with the text centered.
+
+## v23.149 - 2026-12-12
+
+- **Copy all winners moved to step 2.** In Game Submission, the co-host helper text and "Copy all winners" button moved from under Game Confirmation to the bottom of the Winner Photos step. A test covers the new position.
+
+## v23.148 - 2026-12-12
+
+- **Copy all winners for a co-host.** Under the Game Confirmation step in Game Submission, a new "Copy all winners" button copies every prize place and its team (top places, then the Craft Prize winner) as one text block, the same text as Settings > Prize Winners for Photos. Helper text reads "Scorekeeping with a co-host? Copy all the winners at once to easily text them to your partner." Hidden when there are no teams. A test covers it.
+
+## v23.147 - 2026-12-08
+
+- **New chart: Questions correct per round.** The Chart menu has a new "Questions correct" option. It draws grouped bars, one per picked team in each round, counting the questions that team got right (Q1-Q4 plus the round's halftime, Q5 or final wager question). Bonus parts and Revolution Rivals places are not counted. Team picks, light mode, and Download, Copy and Share work as on the other charts, and the image is named `..._questions-correct-by-round.png`. Tests and the README chart list cover it.
+
+## v23.146 - 2026-12-08
+
+- **Clearer Import... and Restore... buttons.** In Settings, the Import... and Restore... buttons now have a soft accent-tinted background and accent border (a new `settings-btn-tinted` class), so they read as clickable in every theme and color-blind palette. The tint follows each palette's accent color.
+
+## v23.145 - 2026-12-08
+
+- **Import button renamed.** The Settings > Import info from prev. games button now reads "Import..." instead of "From Saved Game". The FAQ step that names the button was updated to match.
+
+## v23.144 - 2026-12-08
+
+- **Deploy retry (no app changes).** The Deploy Pages workflow sometimes failed with "Found 0 artifact(s)": `deploy-pages` looked the artifact up before GitHub listed it, even though the upload had finished (v23.141 and v23.143). The deploy step now runs with `continue-on-error`, and if it fails the job waits 20 seconds and runs `deploy-pages` once more. A second failure still fails the run. `pages.yml` only.
+
+## v23.143 - 2026-12-08
+
+- **Testing and tooling only; nothing changes in the app.** New `e2e/two-tabs.spec.js` opens the same game in two tabs. It records a known bug: the last tab to save silently overwrites the other tab's edit (nothing listens for the `storage` event), marked with `test.fail`. The browser specs also run on Firefox now (`firefox-desktop`, installed in `ci.yml` and `pages.yml`). `npm run test:coverage` prints Chromium V8 coverage per file in `js/` (`e2e/helpers/fixtures.js`, `scripts/coverage-report.js`). `npm run test:mutation` runs Stryker on `scoring.js` and `storage.js` by hand (`stryker.config.json`; `tests/helpers/load-app.js` hands the active mutant to the jsdom window). `scoring.js` and `storage.js` start with `// @ts-check`, and `npm run lint:types` (part of `npm run lint`) type-checks them against `tsconfig.lint.json`, with cross-file globals declared in `js/globals.d.ts`. `docs/TESTING.md` describes the new commands.
+
+## v23.142 - 2026-12-08
+
+- **Import info from prev. games, explained.** Settings > Import info from prev. games has a new "What can I bring in?" button. It opens a popover that says which file to pick (the -save.json file from the Save button), lists the five things that can come over (brewery location, host name, restaurant staff, prizes, team names), says that scores, wagers, guesses and bonus answers never do, and warns that importing team names replaces the teams on screen. "Choose a file" goes straight to the file picker. Escape, Close or a tap outside closes it. Tests cover opening, closing, the picker hand-off and that the popover names the same five fields as the import checklist.
+
+## v23.141 - 2026-12-08
+
+- **Q5 header (Rounds 2 and 4).** The Q5 wager now has the same large Q5 title and badge as Q5 in Rounds 1 and 3, and eases down to the compact size when pinned.
+
+## v23.140 - 2026-12-08
+
+- **Settings header (phones).** Larger title, less padding, and the close X is now at the top right.
+
 ## v23.139 - 2026-12-07
 
 - **Tests.** 12 new tests for small controls: date and staff names, adjustment and Q5 wager toggles, the character limit note, drumroll test buttons, closing the resume banner, sidebar resizing, the scores sheet swipe and the FAQ icon style toggle.

@@ -179,25 +179,25 @@
      4.0:1, which the new value fixes as a side effect of being more saturated.
      Dark mode is deliberately not part of this — it has the opposite problem (light ink on black
      has lightness to spare) and its accents are already at full brand saturation. */
-  --bg-primary:#e9f0fb;--bg-card:#fff;--bg-card-alt:#e8f0fb;--bg-input:#dfe9f8;--bg-hover:#d2e1f6;
-  --border:#a6b9d4;--border-light:#8aa0c2;--border-strong:#7a92b8;
+  --bg-primary:#f2f2f2;--bg-card:#ffffff;--bg-card-alt:#f7f7f7;--bg-input:#ececec;--bg-hover:#dedede;
+  --border:#d4d4d4;--border-light:#bdbdbd;--border-strong:#8f8f8f;
   /* Light-theme counterpart — see the note in the dark block. #7b7b7b is the darkest neutral that
      clears 3:1 on every light surface a control sits on, from --bg-card (#fff, 4.23:1) down to
      --bg-hover (#dcdcdc, 3.09:1). */
-  --border-control:#5d779f;--text-primary:#000;--text-secondary:#2a2a2a;--text-muted:#454545;
+  --border-control:#767676;--text-primary:#000;--text-secondary:#333;--text-muted:#595959;
   /* #10a710 read at only 2.21:1 against --btn-correct-bg, the mint fill of the very button it
      outlines, so the selected state's own boundary was the least visible thing about it (WCAG
      1.4.11 covers component STATES, not just components). #008b02 clears 3:1 there (3.08) and
      improves every neutral surface too (3.93 on --bg-card-alt, 4.47 on white), for 11% less
      chroma at an unchanged hue. --accent-red needs no such move: it already sits at 3.05:1
      against its own --btn-incorrect-bg fill. */
-  --accent-cyan:#006688;--accent-magenta:#bb0055;--accent-gold:#ffb300;--accent-green:#008b02;
-  --accent-red:#cc0000;--accent-orange:#c45900;--shadow:0 4px 24px rgba(20,60,140,.16);--shadow-lg:0 16px 48px rgba(0,0,0,.28),0 2px 10px rgba(0,0,0,.18);
+  --accent-cyan:#00a3bd;--accent-magenta:#e0207f;--accent-gold:#ffd400;--accent-green:#1fae2b;
+  --accent-red:#e02929;--accent-orange:#f08a00;--shadow:0 4px 24px rgba(0,0,0,.14);--shadow-lg:0 16px 48px rgba(0,0,0,.28),0 2px 10px rgba(0,0,0,.18);
   --edge-fade:rgba(0,0,0,.3);
-  --row-stripe:rgba(20,70,160,.065);
-  --btn-idle-bg:#dfe9f8;--btn-correct-bg:#54f377;--btn-incorrect-bg:#f7a5a6;--btn-used-bg:#e8f0fb;
-  --pts-pos-bg:#008802;--pts-pos-border:#007900;--pts-pos-fg:#fff;
-  --pts-neg-bg:#eb0012;--pts-neg-border:#d80000;--pts-neg-fg:#fff;
+  --row-stripe:rgba(0,0,0,.045);
+  --btn-idle-bg:#ececec;--btn-correct-bg:#c9f5cd;--btn-incorrect-bg:#f4a6a6;--btn-used-bg:#f7f7f7;
+  --pts-pos-bg:#1a8f26;--pts-pos-border:#157a20;--pts-pos-fg:#fff;
+  --pts-neg-bg:#d42424;--pts-neg-border:#bb1f1f;--pts-neg-fg:#fff;
   --pts-nil-bg:rgba(0,0,0,.07);--pts-nil-border:rgba(0,0,0,.22);
   --on-accent-cyan:#fff;--on-accent-gold:#000;--on-badge:#fff;
   --item-border:#b54000;--item-fill-checked:#b54000;
@@ -206,7 +206,7 @@
      and light mode's fills are the dark surface of the pair, so white is what clears AA here
      (5.7:1 and 5.7:1). */
   --check-icon-color:#fff;
-  --badge-gold-fg:#845e00;--badge-green-fg:#006a03;
+  --badge-gold-fg:#7a5700;--badge-green-fg:#006a03;
   /* The light sun (see the pair's note in the dark block above for why it is two tokens).
      #ffc400 is +66% chroma and far lighter than the #845e00 this icon used to inherit
      (OKLCh L .850/C .174 against L .508/C .105), which is the whole point — it is a real
@@ -224,7 +224,7 @@
   --tint-sheet:#1a7f4b;
   --tint-beer:#a56a00;--tint-beer-2:#d9a441;
   --tint-drum:#c0341f;--tint-drum-2:#a8703c;--tint-drum-3:#7a5330;
-  --tint-trophy:#96700a;--tint-trophy-2:#6b4f05;
+  --tint-trophy:#8a6608;--tint-trophy-2:#6b4f05;
   --tint-mic:#5c6469;--tint-mic-2:#98a0a6;
   --tint-heart:#c62741;
   --tint-clipboard:#8a5f2c;--tint-clipboard-2:#b9a48c;
@@ -234,8 +234,8 @@
   /* Light counterparts — see the dark block's note. Darkened to clear 3:1 against a near-white
      card instead of near-black: 4.4-6.0:1 and 4.0-5.5:1. */
   --tint-flask:#7a3fd6;--tint-cap:#0d6fa8;--tint-theme-2:#8a6100;--tint-shuffle:#a3006b;
-  --txt-cyan:#006788;--txt-magenta:#bd0059;--txt-red:#9a0000;--txt-orange:#9b4800;--txt-purple:#6d28c9;
-  --accent-cyan-solid:#0077b6;--danger-solid-bg:#eb0000;
+  --txt-cyan:#00788f;--txt-magenta:#c4136c;--txt-red:#c21f1f;--txt-orange:#a85f00;--txt-purple:#6d28c9;
+  --accent-cyan-solid:#00a3bd;--danger-solid-bg:#d42424;
   /* A true bright gold (like --accent-gold) only clears 3:1 non-text contrast against a
      background this dark — anything as light as --bg-card-alt forces the border down to a
      muddy, muted brown-olive to pass at all. Rather than accept that duller color, give the
@@ -256,7 +256,7 @@
      lesson from the first attempt at this: the ceiling has to come from measuring the composited
      badge surface in the running app, not from computing the wash over the card. The wash sits on
      --beer-bg, not on the card, and guessing put the first value 9% too bright. */
-  --beer-bg:#fff0c4;--beer-border:#b68000;
+  --beer-bg:#fff6c2;--beer-border:#e6b800;
   /* Same Color Vision dropdown swatches as the dark theme above, duplicated from the
      [data-theme="light"][data-cb="1"]/[data-cb="2"] tokens below. --cv-preview-rg-b uses the
      darker #b35900 (the cb1 pts-neg-bg) rather than the lighter #cc6600 accent-red so the swatch
@@ -592,6 +592,9 @@ button,[role="button"]{touch-action:manipulation}
 
 .settings-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;font-family:var(--font-body);font-size:max(12px,.8rem);font-weight:600;padding:5px 10px;border:1px solid var(--border-control);border-radius:var(--radius);background:var(--bg-card);color:var(--text-primary);cursor:pointer;transition:var(--transition);white-space:nowrap}
 .settings-btn:hover{background:var(--bg-hover)}
+/* v23.146: Import... and Restore... get a soft accent-tinted fill so they read as buttons in every theme and colour-blind palette (the accent var changes per palette). */
+.settings-btn-tinted{background:color-mix(in srgb,var(--accent-cyan-solid) 18%,var(--bg-card));border-color:var(--accent-cyan-solid)}
+.settings-btn-tinted:hover{background:color-mix(in srgb,var(--accent-cyan-solid) 30%,var(--bg-card))}
 /* Theme toggle's sun/moon (THEME_ICON_SUN/THEME_ICON_MOON, app.js) — see the const comment there
    for why these replaced the old ☀️/🌑 emoji. --badge-gold-fg/--txt-cyan are this app's existing
    "AAA(7:1) text-safe on neutral surfaces" token pair, and --bg-card (this button's own
@@ -697,8 +700,8 @@ button,[role="button"]{touch-action:manipulation}
      overflow-x:hidden clips it flush to the panel edge instead. position:relative + z-index lift
      the head (and its shadow) above .settings-panel-body, so the row buttons scrolling under the
      shadow's 9px overlap sit *beneath* it rather than punching through on top. */
-  .settings-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;grid-column:1/-1;flex-shrink:0;position:relative;z-index:3;margin:-10px -16px 0;padding:10px 16px;background:var(--bg-card);border-bottom:1px solid var(--border-strong);box-shadow:0 7px 11px 0 var(--edge-fade);transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
-  .settings-panel-title{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--font-display);font-size:max(12px,.8rem);font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--txt-cyan)}
+  .settings-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;grid-column:1/-1;flex-shrink:0;position:relative;z-index:3;margin:-10px -16px 0;padding:5px 12px;background:var(--bg-card);border-bottom:1px solid var(--border-strong);box-shadow:0 7px 11px 0 var(--edge-fade);transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .settings-panel-title{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--font-display);font-size:max(16px,1.1rem);font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--txt-cyan)}
   /* X close button — same circular affordance as .resume-banner-close, reused here for visual
      consistency. With the panel now capped at max-height and scrolling only in the middle, the
      header is always on screen the instant Settings opens, so this is reachable without
@@ -706,7 +709,7 @@ button,[role="button"]{touch-action:manipulation}
   /* Border/icon red (same --accent-red/--txt-red pair as every other close/dismiss X in the
      app — .remove-team button, .audit-close, .resume-banner-close) for the same reason: it's a
      plain X with no label, and red is what now carries the "this closes something" signal. */
-  .settings-x-btn{width:1.7rem;height:1.7rem;flex-shrink:0;border-radius:50%;border:1px solid var(--accent-red);background:none;color:var(--txt-red);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);touch-action:manipulation}
+  .settings-x-btn{width:1.7rem;height:1.7rem;flex-shrink:0;margin-left:auto;border-radius:50%;border:1px solid var(--accent-red);background:none;color:var(--txt-red);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);touch-action:manipulation}
   .settings-x-btn svg{width:.8rem;height:.8rem;display:block}
   .settings-x-btn:hover{background:color-mix(in srgb,var(--accent-red) 15%,transparent)}
   /* Icon Style's Emoji mode swaps the pictograph X above for a bare "✕" character (app.js
@@ -999,9 +1002,9 @@ body.col-resizing *{cursor:col-resize!important;user-select:none!important}
 [data-mode="tune"]{--mode-accent:var(--tint-cap)}
 [data-mode="rivals"]{--mode-accent:var(--tint-heart)}
 /* Light theme: vivid accents. They are borders/bars, not text, so they only need 3:1 (checked in tests/per-mode-naming.test.js), which leaves far more saturation than the text-safe tints above. Color Vision modes get their own palettes: red-green = orange / blue / rose, blue-yellow = magenta / vermilion / green (Okabe-Ito based, each set kept apart for that deficiency). */
-[data-theme="light"][data-mode="regular"]{--mode-accent:#b57d00}
+[data-theme="light"][data-mode="regular"]{--mode-accent:#f08a00}
 [data-theme="light"][data-mode="theme"]{--mode-accent:#8a3ffc}
-[data-theme="light"][data-mode="tune"]{--mode-accent:#0a84cc}
+[data-theme="light"][data-mode="tune"]{--mode-accent:#00a3bd}
 [data-theme="light"][data-mode="rivals"]{--mode-accent:#c62741}
 /* Light theme section headers pick up a faint wash of the mode accent instead of flat grey (9% keeps every header text pair above AA; audited in the browser). */
 [data-theme="light"] .section-header{background:color-mix(in srgb,var(--mode-accent) 9%,var(--bg-card-alt))}
@@ -1243,7 +1246,7 @@ body.col-resizing *{cursor:col-resize!important;user-select:none!important}
 .qtimer-bar.qt-live{opacity:1}
 @media (prefers-reduced-motion:reduce){.qtimer-bar{transition:none}}
 /* Light theme: the "time left" fill is black, so the "time elapsed" track is a pale blue-grey instead of the mid-blue --border-control, which sat too close to it. */
-[data-theme="light"] .qtimer-bar{background:#c3d0e6}
+[data-theme="light"] .qtimer-bar{background:#d4d4d4}
 .qtimer-bar-fill{position:absolute;inset:0;background:var(--text-primary);transform-origin:left center;transform:scaleX(1)}
 /* On reset the fill used to snap to full, which read as a blink (and, from overtime, a bright flash). While not live, refill it with a quick ease-out sweep instead, running alongside the fade-out. */
 .qtimer-bar:not(.qt-live) .qtimer-bar-fill{transition:transform var(--qt-refill-dur,.3s) ease-out}
@@ -1822,6 +1825,8 @@ input[list]::-webkit-calendar-picker-indicator{opacity:0}
 /* Zebra stripe on the even team rows, same --row-stripe (Row Zebra Stripes setting) the score
    rows / round answers / standings already use, so the Teams list scans the same way. */
 .team-entry:nth-child(even){background:var(--row-stripe)}
+/* No final score guess yet: amber left stripe, same as the unmarked Q5 wager rows. */
+.team-entry.guess-missing-row{box-shadow:inset 3px 0 0 var(--accent-orange)}
 /* Bleed the row to the section body's 14px side padding so the stripe runs edge to edge; the extra
    padding keeps the content where it was. */
 .team-entry{margin-inline:-14px;padding-inline:22px}
@@ -2302,6 +2307,9 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 .special-wager-row{display:flex;align-items:center;gap:.5rem;padding:var(--row-pad) 12px;border-bottom:1px solid var(--border);margin-left:-12px;margin-right:-12px;min-height:3.2rem}
 .special-wager-row:last-child{border-bottom:none}
 .special-wager-row:nth-child(even){background:var(--row-stripe)}
+/* Wager entered but never marked right or wrong: amber left stripe + dashed "?" in the points cell. */
+.special-wager-row.row-pending{box-shadow:inset 3px 0 0 var(--accent-orange)}
+.ta-pts.pts-pending{color:var(--txt-orange);background:transparent;border:1px dashed var(--accent-orange);font-weight:800}
 
 /* BONUS Q5 ROWS */
 .bonus-row{display:flex;align-items:center;gap:.5rem;padding:var(--row-pad) 10px;border-bottom:1px solid var(--border);margin-left:-10px;margin-right:-10px;min-height:3.2rem}
@@ -2326,7 +2334,7 @@ input.at-limit,textarea.at-limit{border-color:var(--accent-orange);box-shadow:0 
 /* Points readouts are status text, not buttons: no fill or outline, so they don't look tappable. */
 .ta-pts,.bonus-pts,.ta-pts.pts-pos,.ta-pts.pts-neg,.ta-pts.pts-nil,.bonus-pts.pts-pos,.bonus-pts.pts-neg,.bonus-pts.pts-nil{background:transparent;border-color:transparent;font-size:1rem;font-weight:700}
 /* Light theme's --pts-*-fg is white (it sat on a solid fill), so the flat text uses the solid fill colour instead. */
-[data-theme="light"] :is(.ta-pts,.bonus-pts).pts-pos{color:var(--pts-pos-bg)}
+[data-theme="light"] :is(.ta-pts,.bonus-pts).pts-pos{color:color-mix(in srgb,var(--pts-pos-bg) 78%,#000)}
 [data-theme="light"] :is(.ta-pts,.bonus-pts):is(.pts-neg,.pts-nil){color:var(--pts-neg-bg)}
 
 /* EXPORT */
@@ -2681,6 +2689,16 @@ html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden
 .import-row input:disabled+.import-text .import-val{font-style:italic}
 .tn-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tn-name{min-width:0;overflow-wrap:anywhere}
+.import-help-intro{font-size:max(12px,.85rem);line-height:1.45;color:var(--text-secondary);margin:0 0 6px}
+.import-help-h{font-size:max(12px,.75rem);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);margin:14px 0 6px}
+.import-help-body{font-size:max(12px,.85rem);line-height:1.45;margin:0}
+.import-help-body code{font-size:.92em;padding:1px 5px;border-radius:4px;background:var(--bg-input)}
+.import-help-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--border-light);border-radius:var(--radius);overflow:hidden}
+.import-help-list li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:8px 12px}
+.import-help-list li+li{border-top:1px solid var(--border-light)}
+.import-help-name{font-weight:700;font-size:max(12px,.85rem)}
+.import-help-note{font-size:max(12px,.8rem);color:var(--text-secondary)}
+.import-help-tip{font-size:max(12px,.8rem);line-height:1.45;margin:14px 0;padding:10px 12px;border-left:3px solid var(--accent-cyan);border-radius:4px;background:rgba(128,128,128,.12)}
 .import-warn{font-size:max(12px,.8rem);line-height:1.4;color:var(--text-primary);margin:0 0 14px}
 #importOkBtn:disabled{opacity:.5;cursor:not-allowed}
 /* alert() has nothing to cancel — appAlert hides Cancel outright rather than leaving a button
@@ -3331,6 +3349,9 @@ html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden
 .ht-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0}
 .ht-sumtext{flex:1;min-width:0;font-size:max(13px,.85rem);color:var(--text-secondary)}
 .ht-summary .btn{flex:none;min-height:44px}
+.ht-theme{display:flex;align-items:center;gap:16px;min-height:44px;flex-wrap:wrap}
+.ht-radio{display:flex;align-items:center;gap:8px;min-height:44px;font-size:max(14px,.9rem);font-weight:700;cursor:pointer}
+.ht-radio input{accent-color:var(--accent-cyan-solid);width:20px;height:20px;margin:0;cursor:pointer}
 .ht-toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:max(14px,.9rem);font-weight:700;cursor:pointer}
 .ht-toggle input{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border-radius:999px;background:var(--border-control);position:relative;cursor:pointer;transition:background-color .2s ease;margin:0}
 .ht-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg-card,#fff);transition:transform .2s ease}
@@ -3442,6 +3463,8 @@ html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden
 .finish-box{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;border:2px solid var(--border-control);border-radius:50%;font-weight:700;line-height:1}
 .finish-text{flex:1;min-width:0;font-size:max(12px,.9rem);font-weight:600}
 .finish-hint{display:block;font-size:max(12px,.75rem);font-weight:400;color:var(--text-muted)}
+.finish-body .cohost-hint{margin:0}
+.finish-body .cohost-copy{align-self:flex-start;min-height:44px}
 .finish-body .winner-copy{margin:0;max-width:22rem;width:100%}
 .finish-rect{border:2px solid var(--accent-gold);box-sizing:border-box;overflow:hidden;height:auto;white-space:normal;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;width:100%;max-width:22rem;min-height:4.6rem;padding:8px 16px;text-align:left;text-decoration:none;font-size:3.4rem;line-height:1}
 .finish-rect .icon-ui,.finish-rect .icon-emoji{flex:none;font-size:3.4rem;width:1em;height:1em;line-height:1}
@@ -3463,6 +3486,24 @@ html:has(.audit-overlay.show),html:has(.audit-overlay.show) body{overflow:hidden
 @keyframes flashOut{to{opacity:0;transform:scale(.96)}}
 .btn.flash-in{animation:flashIn .22s ease-out}
 @keyframes flashIn{from{opacity:0}to{opacity:1}}
+/* Copy all winners and the Advanced Settings Copy buttons: fade only, no scale. The width pin that flashBtn sets must
+   apply instantly (the default "all" transition animated min-width up from 0, so the button shrank then grew), so
+   these buttons transition colour and opacity only. The 1px press-down from the shared :active rule stays. */
+.settings-btn[data-flash-restore]{transition:background-color .18s ease,color .18s ease,border-color .18s ease,opacity .18s ease}
+.settings-btn.flash-copied,.settings-btn.flash-in{animation:flashIn .22s ease-out}
+.settings-btn.flash-copied.flash-out{animation:flashFade .26s ease-in forwards}
+/* Copy all winners: same trick as the per-team Copy chip. "Copy all winners" and "Copied" are both always in the
+   button, stacked in one grid cell, so the button is permanently as wide as the wider label and a tap only crossfades
+   opacity and colour. Nothing is swapped in or out, so there is nothing to flash or resize. */
+.btn.cohost-copy{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+.cohost-copy .cc-stack{display:inline-grid;justify-items:center}
+.cohost-copy .cc-stack>span{grid-area:1/1;display:inline-flex;align-items:center;gap:.4em;white-space:nowrap;transition:opacity .35s ease}
+.cohost-copy .cc-done,.cohost-copy.wc-copied .cc-idle{opacity:0}
+.cohost-copy.wc-copied .cc-done{opacity:1}
+.btn.cohost-copy.wc-copied,.btn.cohost-copy.wc-copied:hover{background:var(--correct-badge-bg);color:var(--correct-badge-fg);border-color:var(--correct-badge-bg)}
+@keyframes flashFade{to{opacity:0}}
+/* Reserve room for the wider "Copied" label so these right-aligned buttons never change width (and slide left) when tapped. */
+.settings-btn[onclick^="copy"]{min-width:6rem}
 
 /* Reduced motion: honor the OS setting for every animation and transition. Short and simple
    beats surgical here; essential state changes still happen, they just don't move. */
@@ -3683,7 +3724,7 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
    under the chart so the chart gets the panel's whole width. Drawn by renderScoreRace() in
    js/host-tools.js; the five line colours are checked for colour-blind separation. */
 :root{--race-1:#56b4e9;--race-2:#e69f00;--race-3:#cc79a7;--race-4:#f0e442;--race-5:#d55e00;--race-rest:#8a8a8a}
-[data-theme="light"]{--race-1:#0072b2;--race-2:#d55e00;--race-3:#009e73;--race-4:#6b5a00;--race-5:#cc79a7;--race-rest:#7a7a7a}
+[data-theme="light"]{--race-1:#0a84e0;--race-2:#f08a00;--race-3:#00a3a3;--race-4:#8e44ad;--race-5:#e0207f;--race-rest:#8a8a8a}
 .race-panel{display:none}
 @media (min-width:2100px){
   .race-panel{display:flex;flex-direction:column;gap:8px;flex:0 0 clamp(520px,calc(100vw - 1600px),900px);height:100%;overflow-y:auto;padding:14px 18px;border-left:1px solid var(--border-strong);background:var(--bg-card-alt)}
@@ -3858,6 +3899,18 @@ button:disabled,.cp-preview-btn{cursor:not-allowed}
   .q-header.is-stuck .bonus-title .bonus-title-top>span:first-child{font-size:1.2rem}
   .q-header.is-stuck :is(.question-title:not(.bonus-title),.bonus-title) .q-badge:not(.q-locked-badge){font-size:1rem;padding:2px 9px}
   .q-header.is-stuck .bonus-title .bonus-title-sub{font-size:.8rem}
+}
+/* v23.141 Q5 in R2/R4 (the wager) matches Q5 in R1/R3: big "Q5" and badge at rest, easing down to the compact size when pinned, with the small range line under them. */
+.special-section .sw-title{gap:0}
+.special-section .sw-title-row{gap:10px;flex-wrap:nowrap;font-size:1.9rem;line-height:1;transition:font-size .28s}
+.special-section .sw-title-row .q-badge:not(.q-locked-badge){font-size:1.05rem;line-height:1;padding:3px 10px;border-width:2px;border-radius:6px;transition:font-size .28s,padding .28s,border-radius .28s,border-width .28s}
+.special-section .sw-title-sub{font-size:max(12px,.72rem);line-height:1}
+.special-section .sw-header.is-stuck .sw-title-row{font-size:max(12px,1.05rem)}
+.special-section .sw-header.is-stuck .sw-title-row .q-badge:not(.q-locked-badge){font-size:.9rem;padding:2px 8px;border-width:1px;border-radius:4px}
+@media (max-width:768px){
+  .special-section .sw-header.is-stuck .sw-title-row{font-size:1.2rem}
+  .special-section .sw-header.is-stuck .sw-title-row .q-badge:not(.q-locked-badge){font-size:1rem;padding:2px 9px}
+  .special-section .sw-header.is-stuck .sw-title-sub{font-size:.8rem}
 }
 @media (prefers-reduced-motion:reduce){.q-header,.q-header .q-badge{transition:none}}
 @media (prefers-reduced-motion:reduce){.q-round-tag{transition:none}}
